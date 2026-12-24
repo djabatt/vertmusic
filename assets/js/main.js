@@ -87,7 +87,7 @@ const nav = {
     else R.back(r, () => R.replace(r));   // [home, player, sheet] -> [home, player(ep)]
   },
   episodeChanged() { R.replace(playerRoute()); },
-  finished() {                            // after the last episode: back to the watch page
+  home() {                                // "Back to home" on the end screen
     uiHome();
     R.back({ screen: 'home' });
   },
@@ -114,7 +114,7 @@ async function boot() {
   });
   player.init({
     onEpisode: nav.episodeChanged,
-    onFinished: nav.finished,
+    onHome: nav.home,
     onLogo: nav.openSeriesFromPlayer,
     onForcedMute: () => { S.muted = true; home.renderMute(); },
     onMuteChange: () => home.syncMute()

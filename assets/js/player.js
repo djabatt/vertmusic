@@ -84,6 +84,7 @@ function updateArrows() {
 /* ---------- episode loading ---------- */
 function loadEp(autoplay) {
   const s = series(), e = s.episodes[S.ep];
+  hideEnd();
   stage.classList.remove('failed');
   stage.classList.add('loading');
   prog.style.width = '0';
@@ -142,11 +143,28 @@ export function next(fromEnd) {
   if (!s) return;
   if (fromEnd) markWatched(s.slug, S.ep);
   if (S.ep < s.episodes.length - 1) slide(1);
-  else if (fromEnd) cb.onFinished && cb.onFinished();
+  else if (fromEnd) showEnd();
+}
+
+/* ---------- end of the series: Coming Soon screen over the blurred last frame ---------- */
+const isEnded = () => stage.classList.contains('ended');
+function showEnd() {
+  clearTimeout(hintT);
+  $('swHint').classList.remove('show');
+  epTitle.classList.remove('show');
+  hideSoundHint();
+  stage.classList.add('ended');
+  $('endCard').setAttribute('aria-hidden', 'false');
+  $('endAgain').focus({ preventScroll: true });
+}
+function hideEnd() {
+  stage.classList.remove('ended');
+  $('endCard').setAttribute('aria-hidden', 'true');
 }
 
 /* A change of episode the viewer asked for (swipe, wheel, keys, arrows): also retires the hint. */
 export function step(dir) {
+  if (isEnded()) return;
   learnedSwipe();
   if (dir > 0) next(false); else prev();
 }
@@ -158,7 +176,7 @@ export function prev() {
 
 /* Tap / Space: toggle playback and bring the controls up. */
 export function toggle() {
-  if (stage.classList.contains('failed')) return;
+  if (stage.classList.contains('failed') || isEnded()) return;
   pv.paused ? tryPlay(pv, forcedMute) : pv.pause();
   revealUI(UI_AFTER_TAP);
 }
@@ -187,6 +205,7 @@ export function close() {
   clearTimeout(uiT);
   clearTimeout(hintT);
   $('swHint').classList.remove('show');
+  hideEnd();
   player.classList.remove('on');
   player.setAttribute('aria-hidden', 'true');
   S.sid = null;
@@ -251,7 +270,7 @@ export function init(callbacks) {
 
   attachPager({
     hit: $('plHit'), stage,
-    isBusy: () => busy,
+    isBusy: () => busy || isEnded(),
     canGo: dir => { const s = series(); return !!s && S.ep + dir >= 0 && S.ep + dir < s.episodes.length; },
     dragStart: () => stage.classList.add('drag'),
     move: dy => setTrack(dy, false),
@@ -261,6 +280,8 @@ export function init(callbacks) {
     wheel: dir => step(dir)
   });
   $('plSnd').addEventListener('click', toggleSound);
+  $('endAgain').addEventListener('click', () => { show(0); cb.onEpisode && cb.onEpisode(); });
+  $('endHome').addEventListener('click', () => cb.onHome && cb.onHome());
   $('plTfs').addEventListener('click', () => { if (S.muted) toggleSound(); });
   renderMute();
   $('plUp').addEventListener('click', () => step(-1));
