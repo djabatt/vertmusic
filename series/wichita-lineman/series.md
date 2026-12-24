@@ -1,5 +1,6 @@
 ---
-# PLACEHOLDER METADATA: episode titles and descriptions to be replaced with the client's copy.
+# PLACEHOLDER: the episode titles and episode descriptions below are ours, not the client's.
+#              Replace them when the client sends the real ones.
 # Durations are from the final episodes (media/originals, 24 Dec).
 title: Wichita Lineman
 label: ONE SONG. TEN EPISODES.
@@ -8,6 +9,7 @@ genre: Drama
 order: 1
 status: live
 featured: true
+credit: Commissioned by Primary Wave
 trailer: trailer.mp4        # media/trailer/trailer.mp4; until it exists the home page features episode 1
 featuredStart: 7.5          # when episode 1 is featured, skip its ~7 s Vertical Music logo intro (check on the final cut)
 # logo: logo.svg            # add when the series logo arrives
@@ -16,7 +18,7 @@ episodes:
   - title: Up the Pole
     video: ep01.mp4
     duration: 97
-    description: Cal climbs into a stormy sky to fix a line no one else will touch.
+    description: Ray climbs into a stormy sky to fix a line no one else will touch.
   - title: Two Hundred Miles
     video: ep02.mp4
     duration: 97
@@ -24,15 +26,15 @@ episodes:
   - title: The Diner
     video: ep03.mp4
     duration: 100
-    description: Coffee, pie and a waitress who knows more about Cal's past than she lets on.
+    description: Coffee, pie and a waitress who knows more about Ray's past than she lets on.
   - title: Fill It Up
     video: ep04.mp4
     duration: 100
-    description: A stop for gas turns into a conversation Cal has been avoiding for years.
+    description: A stop for gas turns into a conversation Ray has been avoiding for years.
   - title: Static
     video: ep05.mp4
     duration: 100
-    description: A voice cuts through the truck radio. Cal is sure he has heard it before.
+    description: A voice cuts through the truck radio. Ray is sure he has heard it before.
   - title: Porch Light
     video: ep06.mp4
     duration: 100
@@ -40,18 +42,18 @@ episodes:
   - title: The Driveway
     video: ep07.mp4
     duration: 95
-    description: Cal parks outside, engine running, deciding whether to knock.
+    description: Ray parks outside, engine running, deciding whether to knock.
   - title: Night Shift
     video: ep08.mp4
     duration: 95
-    description: Alone at the foot of a pole after midnight, Cal is not as alone as he thinks.
+    description: Alone at the foot of a pole after midnight, Ray is not as alone as he thinks.
   - title: The Long Road
     video: ep09.mp4
     duration: 100
-    description: Cal follows the wire south as the morning wind comes up across the plains.
+    description: Ray follows the wire south as the morning wind comes up across the plains.
   - title: Homecoming
     video: ep10.mp4
     duration: 100
-    description: The last call of the job, and the one Cal has been putting off for years.
+    description: The last call of the job, and the one Ray has been putting off for years.
 ---
-Out on the empty roads of Kansas, a county lineman keeps the wires alive through the long nights, until a voice on the line pulls him back toward the life he left behind.
+Few songs are as cinematic as Jimmy Webb's Wichita Lineman. We follow our lineman, Ray, on a mysterious and deeply personal journey through the American heartland. A ten-episode romantic mystery with the atmosphere of classic American film noir, an undercurrent of supernatural suspense and an unexpected twist.
