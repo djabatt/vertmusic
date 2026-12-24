@@ -1,0 +1,15 @@
+{
+  "name": "Vertical Music — Watch",
+  "short_name": "Vertical Music",
+  "description": "Music television for the phone. Watch Wichita Lineman, one song in ten episodes.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05070D",
+  "theme_color": "#05070D",
+  "icons": [
+    { "src": "assets/img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

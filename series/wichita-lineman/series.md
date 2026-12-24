@@ -13,6 +13,7 @@ credit: Commissioned by Primary Wave
 trailer: trailer.mp4        # media/trailer/trailer.mp4; until it exists the home page features episode 1
 featuredStart: 6.2          # when EP 01 is featured, skip its Vertical Music logo intro (final cut: intro ends at ~6 s)
 coverFrame: { episode: 2, time: 20 }   # cover.jpg = EP 02 at 20 s (open road, poles, clouds)
+ogFocus: 0.5                 # link preview (og.jpg, 1200x630): where the crop sits, 0 = top, 1 = bottom
 # logo: logo.svg            # add when the series logo arrives
 # cover: cover.jpg          # default: cover.jpg if present, else the first episode thumbnail
 episodes:

@@ -6,14 +6,24 @@
  *   node tools/build.js --dist     also assemble dist/ (what Cloudflare Pages serves)
  *
  * Env:
- *   MEDIA_BASE   where episode videos live. Default "media" (local, gitignored folder).
- *                Production: e.g. https://media.verticalmusic.ai
+ *   MEDIA_BASE   where episode videos live. Default "media" (local, gitignored folder): the encodes
+ *                referenced by series.json are then copied into dist/media/.
+ *                Later: e.g. https://media.verticalmusic.ai (R2), and nothing is copied.
  *                A video "ep01.mp4" in series/sunny resolves to  <MEDIA_BASE>/sunny/ep01.mp4
+ *   SITE_URL     absolute site address for the link-preview tags (og:image must be absolute).
+ *                Default https://vertical-music-watch.pages.dev ; at launch https://watch.verticalmusic.ai
+ *
+ * Caching: _headers marks /assets/*, /series/* and /media/* immutable for a year, so every URL to
+ * them carries ?v=<content hash>. A changed file gets a new URL; an unchanged one stays cached.
+ *
+ * dist/ gets only an explicit list of files (never media/originals, CLAUDE.md, PDFs or the prototype),
+ * and the build fails if any file in it is 25 MB or more (Cloudflare Pages limit: 25 MiB a file).
  *
  * Every problem in every series.md is collected and printed; any error fails the build (exit 1).
  */
 'use strict';
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const matter = require('gray-matter');
@@ -25,9 +35,11 @@ const DIST = path.join(ROOT, 'dist');
 const MEDIA_BASE = (process.env.MEDIA_BASE || 'media').replace(/\/+$/, '');
 const MEDIA_IS_URL = /^https?:\/\//i.test(MEDIA_BASE);
 const WANT_DIST = process.argv.includes('--dist');
+const SITE_URL = (process.env.SITE_URL || 'https://vertical-music-watch.pages.dev').replace(/\/+$/, '');
+const MAX_FILE = 25e6;   // bytes; Cloudflare Pages refuses files over 25 MiB, keep a margin
 
 const SERIES_KEYS = ['title', 'slug', 'artist', 'genre', 'accent', 'order', 'status', 'featured',
-  'featuredVideo', 'featuredStart', 'trailer', 'trailerStart', 'logo', 'cover', 'coverFrame', 'credit', 'label', 'episodes'];
+  'featuredVideo', 'featuredStart', 'trailer', 'trailerStart', 'logo', 'cover', 'coverFrame', 'ogFocus', 'credit', 'label', 'episodes'];
 const EPISODE_KEYS = ['title', 'video', 'thumb', 'thumbAt', 'duration', 'description'];
 const STATUSES = ['live', 'coming-soon'];
 
@@ -115,6 +127,7 @@ function readSeries(folder) {
   if (fm.featuredStart != null && !(Number.isFinite(fm.featuredStart) && fm.featuredStart >= 0)) err(where, '"featuredStart" must be a number of seconds');
   if (fm.coverFrame != null && !(fm.coverFrame && Number.isInteger(fm.coverFrame.episode) && Number.isFinite(fm.coverFrame.time)))
     err(where, '"coverFrame" must look like { episode: 9, time: 12.5 }');
+  if (fm.ogFocus != null && !(Number.isFinite(fm.ogFocus) && fm.ogFocus >= 0 && fm.ogFocus <= 1)) err(where, '"ogFocus" must be a number from 0 (top) to 1 (bottom)');
   for (const k of ['credit', 'label']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
   if (fm.trailerStart != null && !(Number.isFinite(fm.trailerStart) && fm.trailerStart >= 0)) err(where, '"trailerStart" must be a number of seconds');
   if (fm.trailer != null && fm.featuredVideo != null) err(where, 'use either "trailer" or "featuredVideo", not both');
@@ -160,6 +173,7 @@ function readSeries(folder) {
   if (noThumb) warn(where, `${noThumb} episode(s) without a thumbnail (run: npm run thumbs)`);
 
   const logo = seriesAsset(slug, fm.logo, where, 'logo', true);
+  const og = fs.existsSync(path.join(SERIES_DIR, slug, 'og.jpg')) ? `series/${slug}/og.jpg` : null;
   let cover = fm.cover != null ? seriesAsset(slug, fm.cover, where, 'cover', true)
     : (fs.existsSync(path.join(SERIES_DIR, slug, 'cover.jpg')) ? `series/${slug}/cover.jpg` : null);
   if (!cover && episodes[0] && episodes[0].thumb) cover = episodes[0].thumb;
@@ -192,8 +206,8 @@ function readSeries(folder) {
     slug, title: isStr(fm.title) ? fm.title.trim() : slug,
     artist: fm.artist || null, genre: fm.genre || null, accent: fm.accent || null,
     order: Number.isFinite(fm.order) ? fm.order : 999, status, featured: fm.featured === true,
-    label: fm.label || null, credit: fm.credit || null, coverFrame: fm.coverFrame || null,
-    logo, cover, description,
+    label: fm.label || null, credit: fm.credit || null, coverFrame: fm.coverFrame || null, ogFocus: fm.ogFocus ?? null,
+    logo, cover, og, description,
     totalDuration: durations.length && durations.every(d => d != null) ? durations.reduce((a, b) => a + b, 0) : null,
     featuredVideo: feat ? feat.video : null, featuredStart: feat ? feat.start : 0, featuredFallback, trailer,
     episodes
@@ -207,6 +221,88 @@ function copyDir(src, dst, skip) {
     if (skip && skip(ent.name)) continue;
     if (ent.isDirectory()) copyDir(s, d, skip); else fs.copyFileSync(s, d);
   }
+}
+function walk(dir, out = []) {
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, ent.name);
+    if (ent.isDirectory()) walk(p, out); else out.push(p);
+  }
+  return out;
+}
+
+/* ---------------- cache busting: ?v=<content hash> ---------------- */
+const hashCache = new Map();
+function fileHash(abs) {
+  if (!hashCache.has(abs)) {
+    const h = crypto.createHash('sha1');
+    const fd = fs.openSync(abs, 'r'), buf = Buffer.alloc(1 << 20);
+    try { let n; while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) h.update(buf.subarray(0, n)); }
+    finally { fs.closeSync(fd); }
+    hashCache.set(abs, h.digest('hex').slice(0, 10));
+  }
+  return hashCache.get(abs);
+}
+/* A site-relative URL to a local file gets ?v=<hash>; absolute URLs and missing files are left alone. */
+function ver(url) {
+  if (!url || isUrl(url) || url.includes('?')) return url;
+  const abs = path.join(ROOT, ...url.split('/'));
+  return fs.existsSync(abs) ? `${url}?v=${fileHash(abs)}` : url;
+}
+function versionSeries(s) {
+  for (const k of ['logo', 'cover', 'og', 'featuredVideo']) s[k] = ver(s[k]);
+  if (s.featuredFallback) s.featuredFallback.video = ver(s.featuredFallback.video);
+  if (s.trailer) { s.trailer.video = ver(s.trailer.video); s.trailer.thumb = ver(s.trailer.thumb); }
+  for (const e of s.episodes) { e.video = ver(e.video); e.thumb = ver(e.thumb); }
+}
+
+/* One hash for everything under assets/ : HTML, CSS and JS point at assets/...?v=<it>, and every
+   ES module import gets the same suffix so each module still loads exactly once. */
+function assetsVersion() {
+  const h = crypto.createHash('sha1');
+  for (const f of walk(path.join(ROOT, 'assets')).sort()) h.update(posix(path.relative(ROOT, f))).update(fileHash(f));
+  return h.digest('hex').slice(0, 10);
+}
+const addAssetVersion = (text, v) => text.replace(/(["'(])(assets\/[^"'()?#\s]+)(?=["')])/g, `$1$2?v=${v}`);
+/* series/... image paths written straight into a page get their own file hash */
+const addSeriesVersion = text => text.replace(/(["'(])(series\/[^"'()?#\s]+\.(?:jpe?g|png|webp|svg|avif|gif))(?=["')])/gi, (m, q, u) => q + ver(u));
+const addImportVersion = (text, v) => text
+  .replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.\.?\/[^'"?]+\.js)\2/g, `$1$2$3?v=${v}$2`);
+
+const escAttr = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+/* First sentences of the description, up to ~200 characters, for link previews. */
+function shortDescription(paras) {
+  const text = (paras[0] || '').trim();
+  if (text.length <= 200) return text;
+  let out = '';
+  for (const sentence of text.match(/[^.!?]+[.!?]+(\s|$)/g) || [text]) {
+    if ((out + sentence).trim().length > 200) break;
+    out += sentence;
+  }
+  return (out.trim() || text.slice(0, 197).trim() + '…');
+}
+/* The <!-- build:meta --> block of index.html, rebuilt for dist/ with absolute URLs. */
+function metaBlock(s) {
+  const title = `Vertical Music — ${s.title}`;
+  const desc = shortDescription(s.description);
+  const img = s.og || s.cover;
+  const tags = [
+    `<meta name="description" content="${escAttr(desc)}">`,
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="Vertical Music">`,
+    `<meta property="og:title" content="${escAttr(title)}">`,
+    `<meta property="og:description" content="${escAttr(desc)}">`,
+    `<meta property="og:url" content="${SITE_URL}/">`,
+  ];
+  if (img) {
+    tags.push(`<meta property="og:image" content="${SITE_URL}/${img}">`, `<meta property="og:image:type" content="image/jpeg">`);
+    if (s.og) tags.push(`<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="630">`);
+    tags.push(`<meta property="og:image:alt" content="${escAttr(`${s.title}: a still from the series`)}">`);
+  }
+  tags.push(`<meta name="twitter:card" content="${img ? 'summary_large_image' : 'summary'}">`,
+    `<meta name="twitter:title" content="${escAttr(title)}">`,
+    `<meta name="twitter:description" content="${escAttr(desc)}">`);
+  if (img) tags.push(`<meta name="twitter:image" content="${SITE_URL}/${img}">`);
+  return `<!-- build:meta -->\n${tags.join('\n')}\n<!-- /build:meta -->`;
 }
 
 /* ---------------- main ---------------- */
@@ -232,6 +328,7 @@ if (errors.length) {
   process.exit(1);
 }
 
+for (const s of series) versionSeries(s);
 const data = { mediaBase: MEDIA_BASE, featured, series };
 fs.writeFileSync(OUT_JSON, JSON.stringify(data, null, 2) + '\n');
 console.log(`series.json: ${live.length} live, ${series.length - live.length} coming soon, featured "${featured}", ` +
@@ -239,11 +336,81 @@ console.log(`series.json: ${live.length} live, ${series.length - live.length} co
   (warnings.length ? ` (${warnings.length} warning(s))` : ''));
 
 if (WANT_DIST) {
+  const assetsV = assetsVersion();
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(DIST);
-  for (const f of ['index.html', 'fonts.html', 'series.json', '_headers']) if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(DIST, f));
-  copyDir(path.join(ROOT, 'assets'), path.join(DIST, 'assets'));
-  copyDir(SERIES_DIR, path.join(DIST, 'series'), name => name === 'series.md');
-  if (!MEDIA_IS_URL) warn('dist', `MEDIA_BASE is local ("${MEDIA_BASE}"); videos are NOT copied into dist/. Set MEDIA_BASE to the R2 URL for production.`), console.warn(`  warn  ${warnings[warnings.length - 1]}`);
-  console.log('dist/ ready.');
+  const toDist = (rel, text) => {
+    const d = path.join(DIST, ...rel.split('/'));
+    fs.mkdirSync(path.dirname(d), { recursive: true });
+    if (text != null) fs.writeFileSync(d, text); else fs.copyFileSync(path.join(ROOT, ...rel.split('/')), d);
+  };
+
+  /* pages: asset URLs versioned; index.html gets the link-preview tags with absolute URLs */
+  const feat = series.find(s => s.slug === featured);
+  for (const f of ['index.html', 'fonts.html']) {
+    let html = addSeriesVersion(addAssetVersion(fs.readFileSync(path.join(ROOT, f), 'utf8'), assetsV));
+    if (f === 'index.html') {
+      if (!/<!-- build:meta -->[\s\S]*?<!-- \/build:meta -->/.test(html)) err('index.html', 'missing the <!-- build:meta --> ... <!-- /build:meta --> block');
+      html = html.replace(/<!-- build:meta -->[\s\S]*?<!-- \/build:meta -->/, metaBlock(feat));
+    }
+    toDist(f, html);
+  }
+  toDist('series.json');
+  for (const f of ['_headers', 'manifest.webmanifest']) {
+    if (!fs.existsSync(path.join(ROOT, f))) { err(f, 'missing (needed in dist/)'); continue; }
+    toDist(f, f === '_headers' ? null : addAssetVersion(fs.readFileSync(path.join(ROOT, f), 'utf8'), assetsV));
+  }
+
+  /* assets/: JS imports and asset paths inside CSS/JS versioned too */
+  for (const abs of walk(path.join(ROOT, 'assets'))) {
+    const rel = posix(path.relative(ROOT, abs));
+    if (/\.js$/.test(rel)) toDist(rel, addImportVersion(addAssetVersion(fs.readFileSync(abs, 'utf8'), assetsV), assetsV));
+    else if (/\.css$/.test(rel)) toDist(rel, addAssetVersion(fs.readFileSync(abs, 'utf8'), assetsV));
+    else toDist(rel);
+  }
+
+  /* series/: images only (series.md stays out) */
+  for (const abs of walk(SERIES_DIR)) {
+    const rel = posix(path.relative(ROOT, abs));
+    if (/\.(jpe?g|png|webp|svg|avif|gif)$/i.test(rel)) toDist(rel);
+  }
+
+  /* media/: exactly the videos series.json points at (never media/originals) */
+  let videos = 0;
+  if (!MEDIA_IS_URL) {
+    const urls = new Set();
+    for (const s of series) {
+      for (const e of s.episodes) urls.add(e.video);
+      if (s.trailer) urls.add(s.trailer.video);
+      if (s.featuredVideo) urls.add(s.featuredVideo);
+    }
+    for (const u of urls) {
+      if (!u || isUrl(u)) continue;
+      const rel = u.split('?')[0];
+      if (/(^|\/)originals\//i.test(rel)) { err(rel, 'refusing to publish media/originals'); continue; }
+      if (!fs.existsSync(path.join(ROOT, ...rel.split('/')))) { err(rel, 'video not found (run: npm run encode)'); continue; }
+      toDist(rel); videos++;
+    }
+  }
+
+  /* checks: nothing private, nothing too big */
+  const files = walk(DIST);
+  const FORBIDDEN = /(^|\/)(originals\/|CLAUDE\.md$|prototype-reference\.html$|node_modules\/|\.git\/|[^/]*\.pdf$|series\.md$)/i;
+  let total = 0;
+  for (const abs of files) {
+    const rel = posix(path.relative(DIST, abs));
+    const size = fs.statSync(abs).size;
+    total += size;
+    if (FORBIDDEN.test(rel)) err(`dist/${rel}`, 'must never be published');
+    if (size >= MAX_FILE) err(`dist/${rel}`, `${(size / 1e6).toFixed(1)} MB; Cloudflare Pages allows under 25 MB a file`);
+  }
+  if (errors.length) {
+    for (const e of errors) console.error(`  ERROR ${e}`);
+    fs.rmSync(DIST, { recursive: true, force: true });
+    console.error(`\ndist/ build failed: ${errors.length} error(s). dist/ was removed.`);
+    process.exit(1);
+  }
+  const largest = files.reduce((a, f) => Math.max(a, fs.statSync(f).size), 0);
+  console.log(`dist/ ready: ${files.length} files, ${(total / 1e6).toFixed(1)} MB` +
+    ` (${videos} videos from ${MEDIA_IS_URL ? MEDIA_BASE : 'media/'}; largest file ${(largest / 1e6).toFixed(1)} MB; assets ?v=${assetsV}; previews for ${SITE_URL})`);
 }

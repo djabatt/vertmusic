@@ -8,7 +8,9 @@
     "build": "node tools/build.js --dist",
     "encode": "node tools/encode.js",
     "thumbs": "node tools/build.js && node tools/thumbs.js && node tools/build.js",
-    "dev": "node tools/build.js && serve . -l 3000"
+    "dev": "node tools/build.js && serve . -l 3000",
+    "deploy": "npm run build -- --dist && wrangler pages deploy dist --project-name vertical-music-watch --branch main",
+    "serve:dist": "serve dist -l 3001"
   },
   "repository": {
     "type": "git",
@@ -19,6 +21,7 @@
   },
   "devDependencies": {
     "gray-matter": "^4.0.3",
-    "serve": "^14.2.8"
+    "serve": "^14.2.8",
+    "wrangler": "^4.177.0"
   }
 }

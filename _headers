@@ -1,0 +1,36 @@
+# Cloudflare Pages headers (adapted from the earlier verticalmusic build).
+# Rules that match the same path are merged, and a header set by two rules gets both values
+# joined, so Cache-Control is set in exactly one rule per path and never under /*.
+
+# Every path. X-Robots-Tag: private demo, remove at launch on watch.verticalmusic.ai
+# (together with <meta name="robots"> in index.html).
+/*
+  X-Robots-Tag: noindex
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Pages and data: always revalidate (cheap 304s), so a deploy shows up straight away.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+/fonts
+  Cache-Control: public, max-age=0, must-revalidate
+/fonts.html
+  Cache-Control: public, max-age=0, must-revalidate
+/series.json
+  Cache-Control: public, max-age=0, must-revalidate
+  Content-Type: application/json; charset=utf-8
+/manifest.webmanifest
+  Cache-Control: public, max-age=86400
+  Content-Type: application/manifest+json
+
+# Versioned files (the build adds ?v=<content hash> to every URL that points at them).
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/series/*
+  Cache-Control: public, max-age=31536000, immutable
+/media/*
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: video/mp4
