@@ -393,6 +393,12 @@ if (WANT_DIST) {
     }
   }
 
+  /* byte sizes of the copied videos for the /media/* Function (functions/media/[[path]].js):
+     the Pages asset store gives it no Content-Length, and ranges need the total. Generated, gitignored. */
+  const sizes = {};
+  if (!MEDIA_IS_URL && fs.existsSync(path.join(DIST, 'media'))) for (const abs of walk(path.join(DIST, 'media'))) sizes['/' + posix(path.relative(DIST, abs))] = fs.statSync(abs).size;
+  fs.writeFileSync(path.join(ROOT, 'functions', 'media-sizes.json'), JSON.stringify(sizes, null, 2) + '\n');
+
   /* checks: nothing private, nothing too big */
   const files = walk(DIST);
   const FORBIDDEN = /(^|\/)(originals\/|CLAUDE\.md$|prototype-reference\.html$|node_modules\/|\.git\/|[^/]*\.pdf$|series\.md$)/i;

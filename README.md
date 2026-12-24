@@ -86,6 +86,14 @@ the images in `series/` (thumbs, cover, link-preview image) and the encoded vide
 `series.json` points at (`media/<slug>/`, `media/trailer/`). Never `media/originals`, `series.md`,
 `CLAUDE.md`, PDFs or the prototype. The build fails if any file is 25 MB or more (Pages limit).
 
+Videos (`functions/media/[[path]].js`): Pages answers Range requests on static files with
+200 + the whole file, and iPhone Safari only plays video from a server that returns 206. A Pages
+Function on `/media/*` serves the byte ranges itself (206 / 416 / HEAD / If-Range), taking file
+sizes from `functions/media-sizes.json`, which the build writes (generated, gitignored; so always
+build before deploying, as `npm run deploy` does). `wrangler pages deploy` picks up `functions/`
+from the repo root. Only `/media/*` runs the Function; every other path stays static. Check it
+locally with `npx wrangler pages dev dist`.
+
 Caching (`_headers`): pages and `series.json` always revalidate; `assets/`, `series/` and `media/`
 are cached for a year as immutable, which is safe because the build adds `?v=<content hash>` to
 every URL that points at them.
@@ -129,5 +137,6 @@ tools/
   thumbs.js    episode thumbnails, series cover and link-preview image (og.jpg) with ffmpeg
   encode.js    web encodes of the originals
 _headers               Cloudflare Pages headers (cache, noindex)
+functions/media/       Pages Function: byte-range video serving for /media/*
 manifest.webmanifest   web-app manifest (icons in assets/img/)
 ```
