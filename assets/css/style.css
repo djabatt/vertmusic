@@ -107,20 +107,23 @@ img:not([src]),img[src=""]{visibility:hidden}
 .pane{position:absolute;left:0;right:0;height:100%;overflow:hidden;background:#000}
 .pane img{width:100%;height:100%;object-fit:cover}
 .stage.drag .eptitle,.stage.drag .pp{opacity:0!important}
-.stage .gt{position:absolute;inset:0 0 auto;height:150px;background:linear-gradient(rgba(0,0,0,.6),transparent);z-index:5;pointer-events:none}
-.stage .gb{position:absolute;inset:auto 0 0;height:220px;background:linear-gradient(transparent,rgba(0,0,0,.72));z-index:5;pointer-events:none}
-.lgtop{position:absolute;top:calc(16px + env(safe-area-inset-top));left:16px;z-index:7;height:44px;max-width:70%;padding:4px 2px;display:flex;align-items:center;filter:drop-shadow(0 2px 10px rgba(0,0,0,.5))}
-.lgtop .logo{height:100%;display:flex;align-items:center;--lk-b:17px;--lk-s:8px}
-.pp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;transition:opacity .35s,transform .35s}
-.pp.fade{opacity:0;transform:translate(-50%,-50%) scale(.85);pointer-events:none}
+/* light gradients: a faint one at the bottom for the progress line, a top one only with the controls */
+.stage .gt{position:absolute;inset:0 0 auto;height:120px;background:linear-gradient(rgba(0,0,0,.32),transparent);z-index:5;pointer-events:none;opacity:0;transition:opacity .4s}
+.stage .gb{position:absolute;inset:auto 0 0;height:140px;background:linear-gradient(transparent,rgba(0,0,0,.3));z-index:5;pointer-events:none}
+.stage.ui .gt{opacity:1}
+/* series name, top-left: light, ~60% when shown, hidden while playing */
+.lgtop{position:absolute;top:calc(14px + env(safe-area-inset-top));left:10px;z-index:7;min-height:44px;max-width:70%;padding:0 8px;display:flex;align-items:center;
+  font-size:13px;font-weight:400;letter-spacing:.04em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .4s}
+.stage.ui .lgtop{opacity:.6;pointer-events:auto}
+.stage.ui .lgtop:hover{opacity:.9}
+/* play button: only while paused */
+.pp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.85);z-index:7;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.stage.paused .pp{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
 .eptitle{position:absolute;left:18px;right:60px;bottom:calc(32px + env(safe-area-inset-bottom));z-index:7;opacity:0;transform:translateY(10px);transition:opacity .5s,transform .5s;pointer-events:none}
 .eptitle.show{opacity:1;transform:none}
-.eptitle small{display:block;font-size:12px;font-weight:700;color:var(--sky);letter-spacing:.03em}
-.eptitle b{display:block;font-size:21px;font-weight:800;letter-spacing:-.01em;text-shadow:0 2px 16px rgba(0,0,0,.6)}
+.eptitle small{display:block;font-size:11px;font-weight:500;color:var(--cyan);letter-spacing:.18em;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+.eptitle b{display:block;margin-top:2px;font-size:18px;font-weight:400;letter-spacing:.01em;text-shadow:0 2px 14px rgba(0,0,0,.55)}
 .stage .prog{bottom:env(safe-area-inset-bottom)}
-.dots{position:absolute;right:14px;top:50%;transform:translateY(-50%);z-index:7;display:flex;flex-direction:column;gap:6px;pointer-events:none}
-.dots i{width:4px;height:4px;border-radius:2px;background:rgba(255,255,255,.4)}
-.dots i.cur{height:16px;background:var(--sky)}
 .spin{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:var(--cyan);z-index:6;animation:sp .8s linear infinite;display:none}
 .stage.loading .spin{display:block}
 .stage.failed .spin,.stage.failed .pp{display:none}

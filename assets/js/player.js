@@ -6,7 +6,7 @@ import { getSeries } from './data.js';
 import { markWatched } from './progress.js';
 import { preloadVideo, preloadImage } from './preload.js';
 import { attachPager } from './gestures.js';
-import { $, esc, I, logoHTML, setImg, tryPlay, reducedMotion } from './ui.js';
+import { $, esc, I, setImg, tryPlay, reducedMotion } from './ui.js';
 
 const player = $('player'), stage = $('stage'), track = $('track'), pv = $('pv');
 const ppBtn = $('plPP'), epTitle = $('epTitle'), prog = $('plProg');
@@ -14,26 +14,42 @@ const SLIDE_MS = 340;
 
 let cb = {};
 let busy = false;
-let titleT = 0, ppT = 0;
+let titleT = 0, uiT = 0, uiUntil = 0;
+const UI_AFTER_PLAY = 2000;   // ms the controls stay up after playback starts
+const UI_AFTER_TAP = 2500;    // ms the controls stay up after a tap
+const TITLE_MS = 2000;
 
 export const isOn = () => player.classList.contains('on');
 const series = () => getSeries(S.sid);
 
-/* ---------- overlays ---------- */
-function setPP(playing) {
-  ppBtn.innerHTML = playing ? I.pause : I.play;
-  ppBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
-  clearTimeout(ppT);
-  if (playing) ppT = setTimeout(() => ppBtn.classList.add('fade'), 700);
-  else ppBtn.classList.remove('fade');
+/* ---------- overlays ----------
+   Minimal while playing: only the video, the progress line and a faded sound button.
+   The controls (series name, full-strength sound button) come up while paused, for 2.5 s
+   after a tap and for 2 s after playback starts. The play button shows only when paused. */
+function revealUI(ms) {
+  stage.classList.add('ui');
+  clearTimeout(uiT);
+  if (pv.paused) { uiUntil = Infinity; return; }
+  uiUntil = Math.max(uiUntil === Infinity ? 0 : uiUntil, Date.now() + ms);
+  uiT = setTimeout(() => { if (!pv.paused) stage.classList.remove('ui'); uiUntil = 0; }, uiUntil - Date.now());
 }
 
+function setPP(playing) {
+  ppBtn.innerHTML = I.play;
+  ppBtn.setAttribute('aria-label', 'Play');
+  stage.classList.toggle('paused', !playing);
+  if (playing) { uiUntil = 0; revealUI(UI_AFTER_PLAY); } else revealUI(0);
+}
+
+export const epLabel = n => `EP ${String(n).padStart(2, '0')}`;
+
+/* Shown only when the episode changes: "EP 03" + title, then fades. */
 function showTitle() {
   const e = series().episodes[S.ep];
-  epTitle.innerHTML = `<small>Episode ${S.ep + 1}</small><b>${esc(e.title)}</b>`;
+  epTitle.innerHTML = `<small>${epLabel(S.ep + 1)}</small><b>${esc(e.title)}</b>`;
   epTitle.classList.add('show');
   clearTimeout(titleT);
-  titleT = setTimeout(() => epTitle.classList.remove('show'), 3000);
+  titleT = setTimeout(() => epTitle.classList.remove('show'), TITLE_MS);
 }
 
 function setTrack(y, animate) {
@@ -58,9 +74,8 @@ function loadEp(autoplay) {
   setImg($('paneP'), pe && pe.thumb);
   setImg($('paneN'), ne && ne.thumb);
 
-  $('plLogoBox').innerHTML = logoHTML(s);
+  $('plLogo').textContent = s.title;
   $('plLogo').setAttribute('aria-label', `Open ${s.title} series page`);
-  $('dots').innerHTML = s.episodes.length > 1 ? s.episodes.map((_, i) => `<i${i === S.ep ? ' class="cur"' : ''}></i>`).join('') : '';
   showTitle();
 
   if (ne) { preloadVideo(ne.video); preloadImage(ne.thumb); }
@@ -109,9 +124,11 @@ export function prev() {
   else { pv.currentTime = 0; tryPlay(pv, cb.onForcedMute); }
 }
 
+/* Tap / Space: toggle playback and bring the controls up. */
 export function toggle() {
   if (stage.classList.contains('failed')) return;
   pv.paused ? tryPlay(pv, cb.onForcedMute) : pv.pause();
+  revealUI(UI_AFTER_TAP);
 }
 
 /* ---------- open / close / jump ---------- */
@@ -135,6 +152,7 @@ export function show(ep, { autoplay = true } = {}) {
 export function close() {
   pv.pause();
   clearTimeout(titleT);
+  clearTimeout(uiT);
   player.classList.remove('on');
   player.setAttribute('aria-hidden', 'true');
   S.sid = null;
