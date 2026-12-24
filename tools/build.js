@@ -27,7 +27,7 @@ const MEDIA_IS_URL = /^https?:\/\//i.test(MEDIA_BASE);
 const WANT_DIST = process.argv.includes('--dist');
 
 const SERIES_KEYS = ['title', 'slug', 'artist', 'genre', 'accent', 'order', 'status', 'featured',
-  'featuredVideo', 'featuredStart', 'trailer', 'trailerStart', 'logo', 'cover', 'episodes'];
+  'featuredVideo', 'featuredStart', 'trailer', 'trailerStart', 'logo', 'cover', 'coverFrame', 'credit', 'label', 'episodes'];
 const EPISODE_KEYS = ['title', 'video', 'thumb', 'duration', 'description'];
 const STATUSES = ['live', 'coming-soon'];
 
@@ -113,6 +113,9 @@ function readSeries(folder) {
   if (fm.accent != null && !/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(String(fm.accent))) err(where, '"accent" must be a hex colour like "#F3D9A4" (in quotes)');
   if (fm.featured != null && typeof fm.featured !== 'boolean') err(where, '"featured" must be true or false');
   if (fm.featuredStart != null && !(Number.isFinite(fm.featuredStart) && fm.featuredStart >= 0)) err(where, '"featuredStart" must be a number of seconds');
+  if (fm.coverFrame != null && !(fm.coverFrame && Number.isInteger(fm.coverFrame.episode) && Number.isFinite(fm.coverFrame.time)))
+    err(where, '"coverFrame" must look like { episode: 9, time: 12.5 }');
+  for (const k of ['credit', 'label']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
   if (fm.trailerStart != null && !(Number.isFinite(fm.trailerStart) && fm.trailerStart >= 0)) err(where, '"trailerStart" must be a number of seconds');
   if (fm.trailer != null && fm.featuredVideo != null) err(where, 'use either "trailer" or "featuredVideo", not both');
   for (const k of ['artist', 'genre']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
@@ -164,7 +167,7 @@ function readSeries(folder) {
      "trailer: trailer.mp4" plays <MEDIA_BASE>/trailer/trailer.mp4 instead, with episode 1 as the
      fallback: at build time when the file is missing locally, and in the browser if it fails to load. */
   const ep1 = episodes[0] ? { video: episodes[0].video, start: fm.featuredStart || 0 } : null;
-  let feat = ep1, featuredFallback = null;
+  let feat = ep1, featuredFallback = null, trailer = null;
   if (fm.featuredVideo != null) {
     feat = { video: mediaUrl(slug, fm.featuredVideo, where, 'featuredVideo').url, start: fm.featuredStart || 0 };
   } else if (fm.trailer != null) {
@@ -174,7 +177,12 @@ function readSeries(folder) {
       const url = isUrl(clean) ? clean : `${MEDIA_BASE}/trailer/${clean}`;
       const missing = !isUrl(clean) && !MEDIA_IS_URL && !fs.existsSync(path.join(ROOT, MEDIA_BASE, 'trailer', clean));
       if (missing) note(where, `trailer not found at ${MEDIA_BASE}/trailer/${clean}; featured uses episode 1`);
-      else { feat = { video: url, start: fm.trailerStart || 0 }; featuredFallback = ep1; }
+      else {
+        const thumb = fs.existsSync(path.join(SERIES_DIR, slug, 'thumbs', 'trailer.jpg')) ? `series/${slug}/thumbs/trailer.jpg` : null;
+        trailer = { video: url, start: fm.trailerStart || 0, thumb };
+        feat = { video: url, start: trailer.start };
+        featuredFallback = ep1;
+      }
     }
   }
 
@@ -183,9 +191,10 @@ function readSeries(folder) {
     slug, title: isStr(fm.title) ? fm.title.trim() : slug,
     artist: fm.artist || null, genre: fm.genre || null, accent: fm.accent || null,
     order: Number.isFinite(fm.order) ? fm.order : 999, status, featured: fm.featured === true,
+    label: fm.label || null, credit: fm.credit || null, coverFrame: fm.coverFrame || null,
     logo, cover, description,
     totalDuration: durations.length && durations.every(d => d != null) ? durations.reduce((a, b) => a + b, 0) : null,
-    featuredVideo: feat ? feat.video : null, featuredStart: feat ? feat.start : 0, featuredFallback,
+    featuredVideo: feat ? feat.video : null, featuredStart: feat ? feat.start : 0, featuredFallback, trailer,
     episodes
   };
 }
