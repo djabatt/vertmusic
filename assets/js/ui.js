@@ -23,13 +23,16 @@ export const I = {
   vmLogo: '<picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img class="vmlogo" src="assets/img/vm-logo.png" alt="" aria-hidden="true"></picture>'
 };
 
-/* Series logo: the image from series.md "logo:", or a text lockup (artist small, title big)
-   until the client's logo files arrive. Size comes from the surrounding .logo context in CSS. */
+/* Series logo: the image from series.md "logo:", or a typographic title until a real logo arrives:
+   small cyan label ("ONE SONG. TEN EPISODES."), the title in a light weight, the songwriter below.
+   Size comes from the surrounding .logo context in CSS. */
 export function logoHTML(s) {
   if (s.logo) return `<img src="${esc(s.logo)}" alt="${esc(s.title)}">`;
-  return `<span class="lockup"${s.accent ? ` style="--accent:${esc(s.accent)}"` : ''}>` +
-    (s.artist ? `<small>${esc(s.artist)}</small>` : '') + `<b>${esc(s.title)}</b></span>`;
+  return `<span class="lockup">` + (s.label ? `<small>${esc(s.label)}</small>` : '') +
+    `<b>${esc(s.title)}</b>` + (s.artist ? `<em>${esc(s.artist)}</em>` : '') + `</span>`;
 }
+
+export const epLabel = n => `EP ${String(n).padStart(2, '0')}`;
 
 /* play() that never throws. If unmuted playback is refused (no user gesture yet),
    fall back to muted and report it so the session sound state stays truthful. */

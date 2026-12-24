@@ -2,7 +2,7 @@
 import { S } from './state.js';
 import { getSeries } from './data.js';
 import { isWatched, nextUp } from './progress.js';
-import { $, esc, fmt, I, logoHTML, setImg } from './ui.js';
+import { $, esc, fmt, I, logoHTML, setImg, epLabel } from './ui.js';
 
 const sheet = $('sheet'), panel = $('panel');
 let cb = {};
@@ -22,6 +22,9 @@ export function open(sid, from, nowEp = -1) {
   setImg($('shCover'), s.cover);
   $('shLogo').innerHTML = logoHTML(s);
   $('shName').textContent = s.title;
+  $('shName').classList.toggle('sr', !s.logo);          // the typographic title on the cover already names it
+  $('shCredit').textContent = s.credit || '';
+  $('shCredit').hidden = !s.credit;
 
   const n = s.episodes.length;
   const meta = [`${n} episode${n === 1 ? '' : 's'}`];
@@ -40,7 +43,7 @@ export function open(sid, from, nowEp = -1) {
     const status = now ? 'Now playing' : done ? 'Watched' : '';
     return `<button class="ep${now ? ' now' : ''}${done && !now ? ' done' : ''}" data-ep="${i}"${now ? ' aria-current="true"' : ''}>` +
       `<span class="t">${e.thumb ? `<img src="${esc(e.thumb)}" alt="" loading="lazy">` : ''}${e.duration ? `<em>${fmt(e.duration)}</em>` : ''}</span>` +
-      `<span class="tx"><b>${i + 1}. ${esc(e.title)}</b><span>${now ? 'Now playing' : esc(e.description)}</span></span>` +
+      `<span class="tx"><small>${epLabel(i + 1)}</small><b>${esc(e.title)}</b><span>${now ? 'Now playing' : esc(e.description)}</span></span>` +
       `<span class="st">${now ? '<span class="eq"><i></i><i></i><i></i></span>' : done ? I.check : ''}` +
       `${status ? `<span class="sr">${status}</span>` : ''}</span></button>`;
   }).join('');

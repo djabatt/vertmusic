@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Vertical Music | Font options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{color-scheme:dark;--bg:#05070D;--panel:#0C111C;--line:rgba(255,255,255,.09);--mute:#8C96A8;--cyan:#27E6F9;--grad:linear-gradient(90deg,#27E6F9,#7FC0FA 45%,#0A84F5)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:#F5F7FA;font:400 15px/1.5 Outfit,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  header{max-width:1240px;margin:0 auto;padding:40px 24px 8px}
+  header img{height:40px;width:auto;display:block;margin-bottom:28px}
+  header h1{margin:0 0 8px;font-weight:300;font-size:30px}
+  header p{margin:0;color:var(--mute);max-width:62ch;font-weight:300}
+  .grid{max-width:1240px;margin:0 auto;padding:28px 24px 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px}
+  .col{border:1px solid var(--line);border-radius:22px;padding:22px;background:linear-gradient(180deg,#0B1020,#06080F)}
+  .name{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .name b{font-size:20px;font-weight:400}
+  .name span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+  .weight{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);margin:22px 0 10px}
+  .label{display:block;font-size:10px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--cyan)}
+  /* 1. series title */
+  .title{padding:18px;border-radius:16px;background:radial-gradient(120% 90% at 30% 0%,#1A2740,#070A12 75%);display:flex;flex-direction:column;gap:6px}
+  .title b{font-size:40px;line-height:1.05;font-weight:inherit}
+  .title em{font-style:normal;font-size:14px;letter-spacing:.04em;color:rgba(255,255,255,.75)}
+  /* 2. home caption */
+  .cap{margin-top:12px;padding:18px;border-radius:16px;background:linear-gradient(180deg,#1A2333,#05070D);display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+  .cap img{height:30px;width:auto}
+  .cap h2{margin:0;font-size:26px;line-height:1.15;font-weight:inherit}
+  .cap button{font:inherit;font-size:14px;font-weight:500;height:44px;padding:0 18px;border:0;border-radius:14px;background:var(--grad);color:#04121F}
+  /* 3. episode row */
+  .row{margin-top:12px;display:flex;align-items:center;gap:14px;padding:10px;border-radius:16px;background:linear-gradient(90deg,rgba(10,132,245,.18),rgba(10,132,245,.03));box-shadow:inset 0 0 0 1px rgba(127,192,250,.3)}
+  .row .t{width:56px;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:var(--panel);flex:none}
+  .row .t img{width:100%;height:100%;object-fit:cover;display:block}
+  .row b{display:block;font-size:15px;font-weight:inherit;margin-top:2px}
+  .row p{margin:2px 0 0;font-size:12px;color:var(--mute);line-height:1.4}
+  .w300{font-weight:300}.w400{font-weight:400}
+  .outfit{font-family:Outfit,sans-serif}.dm{font-family:"DM Sans",sans-serif}.jost{font-family:Jost,sans-serif}
+  footer{max-width:1240px;margin:0 auto;padding:0 24px 40px;color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt="Vertical Music" width="640" height="265"></picture>
+  <h1>Font options</h1>
+  <p>Three thin, rounded geometric sans faces for the watch portal, each shown in Light and Regular on the
+     Wichita Lineman title, the home caption and an episode row. The portal currently uses Outfit.</p>
+</header>
+<main class="grid" id="grid"></main>
+<footer>Episode titles and descriptions are placeholders.</footer>
+<script>
+  const fonts = [['outfit', 'Outfit'], ['dm', 'DM Sans'], ['jost', 'Jost']];
+  const block = w => `
+    <div class="weight">${w === 300 ? 'Light 300' : 'Regular 400'}</div>
+    <div class="title w${w}"><span class="label">One song. Ten episodes.</span><b>Wichita Lineman</b><em>Jimmy Webb</em></div>
+    <div class="cap w${w}"><picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt=""></picture>
+      <h2>Every Song Tells a Story.</h2><button>Watch Wichita Lineman</button></div>
+    <div class="row w${w}"><span class="t"><img src="series/wichita-lineman/thumbs/ep01.jpg" alt=""></span>
+      <span><span class="label">EP 01</span><b>Up the Pole</b><p>Ray climbs into a stormy sky to fix a line no one else will touch.</p></span></div>`;
+  document.getElementById('grid').innerHTML = fonts.map(([cls, name]) =>
+    `<section class="col ${cls}"><div class="name"><b>${name}</b><span>${cls === 'outfit' ? 'current' : 'option'}</span></div>${block(300)}${block(400)}</section>`).join('');
+</script>
+</body>
+</html>

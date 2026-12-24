@@ -2,9 +2,9 @@
 # PLACEHOLDER METADATA: episode titles and descriptions to be replaced with the client's copy.
 # Durations are from the final episodes (media/originals, 24 Dec).
 title: Wichita Lineman
-artist: Glen Campbell
+label: ONE SONG. TEN EPISODES.
+artist: Jimmy Webb          # songwriter, shown under the title
 genre: Drama
-accent: "#F3D9A4"
 order: 1
 status: live
 featured: true

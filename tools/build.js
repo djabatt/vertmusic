@@ -240,7 +240,7 @@ console.log(`series.json: ${live.length} live, ${series.length - live.length} co
 if (WANT_DIST) {
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(DIST);
-  for (const f of ['index.html', 'series.json', '_headers']) if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(DIST, f));
+  for (const f of ['index.html', 'fonts.html', 'series.json', '_headers']) if (fs.existsSync(path.join(ROOT, f))) fs.copyFileSync(path.join(ROOT, f), path.join(DIST, f));
   copyDir(path.join(ROOT, 'assets'), path.join(DIST, 'assets'));
   copyDir(SERIES_DIR, path.join(DIST, 'series'), name => name === 'series.md');
   if (!MEDIA_IS_URL) warn('dist', `MEDIA_BASE is local ("${MEDIA_BASE}"); videos are NOT copied into dist/. Set MEDIA_BASE to the R2 URL for production.`), console.warn(`  warn  ${warnings[warnings.length - 1]}`);

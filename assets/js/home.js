@@ -75,7 +75,7 @@ function renderFeatured() {
   setImg($('featAmb'), F.cover);
   $('featLogo').innerHTML = logoHTML(F);
   const n = F.episodes.length;
-  $('featSub').textContent = [`${n} episode${n === 1 ? '' : 's'}`, F.genre].filter(Boolean).join(' · ');
+  $('featSub').textContent = `${n} episode${n === 1 ? '' : 's'}`;
   $('featWho').setAttribute('aria-label', `Open ${F.title} series page`);
 }
 
@@ -84,7 +84,7 @@ function card(s) {
   return `<button class="card" data-sid="${esc(s.slug)}" aria-label="Play ${esc(s.title)} from episode 1"${s.accent ? ` style="--accent:${esc(s.accent)}"` : ''}>` +
     `<span class="th">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy">` : ''}` +
     `<span class="cnt glass">${n} episode${n === 1 ? '' : 's'}</span><span class="logo">${logoHTML(s)}</span></span>` +
-    `<span class="nm">${esc(s.title)}</span><span class="sub">${esc(s.artist || s.genre || '')}</span></button>`;
+    `<span class="nm">${esc(s.title)}</span><span class="sub">${esc(s.genre || '')}</span></button>`;
 }
 
 function soonCard(title, sub) {

@@ -19,9 +19,10 @@ export function getFlag(key) { try { return localStorage.getItem(key) === '1'; }
 export function setFlag(key) { try { localStorage.setItem(key, '1'); } catch (e) { /* private mode */ } }
 
 /* What the series page's main button does: first unwatched episode, restarted from 0. */
+const ep = n => `EP ${String(n).padStart(2, '0')}`;
 export function nextUp(s) {
   const w = watched[s.slug] || [];
-  if (!w.length) return { ep: 0, label: 'Play Episode 1' };
-  for (let i = 0; i < s.episodes.length; i++) if (!w.includes(i)) return { ep: i, label: `Continue Episode ${i + 1}` };
-  return { ep: 0, label: 'Watch again from Episode 1' };
+  if (!w.length) return { ep: 0, label: `Play ${ep(1)}` };
+  for (let i = 0; i < s.episodes.length; i++) if (!w.includes(i)) return { ep: i, label: `Continue ${ep(i + 1)}` };
+  return { ep: 0, label: `Watch again from ${ep(1)}` };
 }

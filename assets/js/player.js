@@ -6,7 +6,7 @@ import { getSeries } from './data.js';
 import { markWatched, getFlag, setFlag } from './progress.js';
 import { preloadVideo, preloadImage } from './preload.js';
 import { attachPager } from './gestures.js';
-import { $, esc, I, setImg, tryPlay, reducedMotion } from './ui.js';
+import { $, esc, I, setImg, tryPlay, reducedMotion, epLabel } from './ui.js';
 
 const player = $('player'), stage = $('stage'), track = $('track'), pv = $('pv');
 const ppBtn = $('plPP'), epTitle = $('epTitle'), prog = $('plProg');
@@ -52,7 +52,6 @@ function setPP(playing) {
   if (playing) revealUI(UI_AFTER_PLAY); else revealUI(0);   // revealUI keeps a longer pending tap timer
 }
 
-export const epLabel = n => `EP ${String(n).padStart(2, '0')}`;
 
 /* Shown only when the episode changes: "EP 03" + title, then fades. */
 function showTitle() {
