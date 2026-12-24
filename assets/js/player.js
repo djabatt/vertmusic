@@ -41,7 +41,7 @@ function setPP(playing) {
   ppBtn.innerHTML = I.play;
   ppBtn.setAttribute('aria-label', 'Play');
   stage.classList.toggle('paused', !playing);
-  if (playing) { uiUntil = 0; revealUI(UI_AFTER_PLAY); } else revealUI(0);
+  if (playing) revealUI(UI_AFTER_PLAY); else revealUI(0);   // revealUI keeps a longer pending tap timer
 }
 
 export const epLabel = n => `EP ${String(n).padStart(2, '0')}`;
