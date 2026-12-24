@@ -1,0 +1,96 @@
+/* Watch Page main: featured video (autoplays muted, tap to pause, session mute), series rail. */
+import { S } from './state.js';
+import { featured, liveSeries, comingSoon } from './data.js';
+import { $, esc, I, logoHTML, setImg, tryPlay } from './ui.js';
+
+const fv = $('fv'), feat = $('feat'), prog = $('featProg');
+let cb = {};
+let F = null;            // featured series
+let start = 0;           // seconds to skip at the start of the featured video (logo intro)
+let wantPlay = false;    // what the UI wants; the paused/playing look follows the real video events
+
+export function renderMute() {
+  $('muteBtn').innerHTML = S.muted ? I.muted : I.sound;
+  $('muteBtn').setAttribute('aria-label', S.muted ? 'Turn sound on' : 'Turn sound off');
+}
+
+export function setPlaying(p) {
+  wantPlay = p;
+  if (!F) return;
+  if (p) { fv.muted = S.muted; tryPlay(fv, cb.onForcedMute); } else fv.pause();
+}
+
+export function tick() {
+  if (!fv.duration) return;
+  if (start) {
+    /* skip the intro on load and on every loop, before it is shown */
+    if (fv.currentTime < start - 0.25 || fv.currentTime > fv.duration - 0.12) fv.currentTime = start;
+  }
+  const span = fv.duration - start;
+  prog.style.width = `${span > 0 ? Math.max(0, (fv.currentTime - start) / span) * 100 : 0}%`;
+}
+
+function renderFeatured() {
+  F = featured();
+  if (!F) { feat.hidden = true; return; }
+  start = F.featuredStart || 0;
+  const first = F.episodes[0];
+  if (first && first.thumb) fv.poster = first.thumb;
+  fv.src = F.featuredVideo;
+  if (start) fv.addEventListener('loadedmetadata', () => { fv.currentTime = start; }, { once: true });
+  setImg($('featAmb'), F.cover);
+  $('featLogo').innerHTML = logoHTML(F);
+  const n = F.episodes.length;
+  $('featSub').textContent = [`${n} episode${n === 1 ? '' : 's'}`, F.genre].filter(Boolean).join(' · ');
+  $('featWho').setAttribute('aria-label', `Open ${F.title} series page`);
+}
+
+function card(s) {
+  const n = s.episodes.length;
+  return `<button class="card" data-sid="${esc(s.slug)}" aria-label="Play ${esc(s.title)} from episode 1"${s.accent ? ` style="--accent:${esc(s.accent)}"` : ''}>` +
+    `<span class="th">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy">` : ''}` +
+    `<span class="cnt glass">${n} episode${n === 1 ? '' : 's'}</span><span class="logo">${logoHTML(s)}</span></span>` +
+    `<span class="nm">${esc(s.title)}</span><span class="sub">${esc(s.artist || s.genre || '')}</span></button>`;
+}
+
+function soonCard(title, sub) {
+  return `<div class="card soon"><span class="th"><span class="tag">${I.vmBars(34)}<b>COMING SOON</b><span>${esc(sub)}</span></span></span>` +
+    `<span class="nm">${esc(title)}</span><span class="sub">Stay tuned</span></div>`;
+}
+
+function renderRail() {
+  const soon = comingSoon();
+  $('rail').innerHTML = liveSeries().map(card).join('') +
+    (soon.length ? soon.map(s => soonCard(s.title, s.artist || 'In production')).join('')
+      : soonCard('More from Vertical Music', 'New series in production'));
+}
+
+export function init(callbacks) {
+  cb = callbacks;
+  renderFeatured();
+  renderRail();
+  renderMute();
+
+  fv.addEventListener('play', () => feat.classList.remove('paused'));
+  fv.addEventListener('pause', () => feat.classList.add('paused'));
+
+  const toggle = () => setPlaying(fv.paused);
+  $('featHit').addEventListener('click', toggle);
+  $('featHit').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  $('featWho').addEventListener('click', () => F && cb.onOpenSeries(F.slug));
+  $('muteBtn').addEventListener('click', () => {
+    S.muted = !S.muted;
+    renderMute();
+    fv.muted = S.muted;
+    cb.onMuteChange();
+    if (wantPlay || !fv.paused) tryPlay(fv, cb.onForcedMute);   // inside the tap, so iOS allows sound
+  });
+
+  $('rail').addEventListener('click', e => {
+    const c = e.target.closest('.card[data-sid]');
+    if (c) cb.onPlaySeries(c.dataset.sid);
+  });
+  const step = d => $('rail').scrollBy({ left: d * $('rail').clientWidth * 0.8, behavior: 'smooth' });
+  $('railPrev').addEventListener('click', () => step(-1));
+  $('railNext').addEventListener('click', () => step(1));
+}

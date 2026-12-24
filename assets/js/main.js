@@ -1,0 +1,150 @@
+/* Boot + navigation controller: loads series.json, wires the screens, keeps UI and history in step. */
+import { S } from './state.js';
+import { load, getSeries } from './data.js';
+import * as R from './router.js';
+import * as home from './home.js';
+import * as player from './player.js';
+import * as sheet from './series.js';
+
+const syncScroll = () => { document.body.style.overflow = player.isOn() || sheet.isOn() ? 'hidden' : ''; };
+
+/* Make a parsed route safe: unknown or coming-soon series -> home, bad episode number -> 0. */
+function validate(r) {
+  if (r.screen === 'home') return r;
+  const s = getSeries(r.sid);
+  if (!s) return { screen: 'home' };
+  if (r.ep != null && (r.ep < 0 || r.ep >= s.episodes.length)) r = { ...r, ep: 0 };
+  return r;
+}
+
+/* ---------------- UI transitions (no history changes) ---------------- */
+function uiHome() {
+  if (sheet.isOn()) sheet.close();
+  if (player.isOn()) player.close();
+  syncScroll();
+  home.setPlaying(true);
+}
+
+function uiPlayer(sid, ep, { autoplay = true } = {}) {
+  if (sheet.isOn()) sheet.close();
+  home.setPlaying(false);
+  if (player.isOn() && S.sid === sid) { if (S.ep !== ep) player.show(ep, { autoplay }); }
+  else player.open(sid, ep, { autoplay });
+  syncScroll();
+}
+
+function uiSheet(sid, from) {
+  if (from === 'home') home.setPlaying(false); else player.pause();
+  sheet.open(sid, from, from === 'player' && S.sid === sid ? S.ep : -1);
+  syncScroll();
+}
+
+/* Apply a route coming from the URL (first load, Back/Forward). */
+function apply(r) {
+  r = validate(r);
+  if (r.screen === 'home') return uiHome();
+  if (r.screen === 'player') return uiPlayer(r.sid, r.ep);   // same series+episode = back from the series page: stays paused
+  /* series page */
+  if (r.ep != null) {
+    if (!player.isOn() || S.sid !== r.sid) { home.setPlaying(false); player.open(r.sid, r.ep, { autoplay: false }); }
+    else if (S.ep !== r.ep) player.show(r.ep, { autoplay: false });
+    uiSheet(r.sid, 'player');
+  } else {
+    if (player.isOn()) player.close();
+    uiSheet(r.sid, 'home');
+  }
+}
+
+/* ---------------- user actions (UI first, inside the tap, then history) ---------------- */
+const playerRoute = () => ({ screen: 'player', sid: S.sid, ep: S.ep });
+
+const nav = {
+  playSeries(sid) {                       // rail card: straight into Episode 1
+    uiPlayer(sid, 0);
+    R.push({ screen: 'player', sid, ep: 0 });
+  },
+  openSeriesFromHome(sid) {
+    uiSheet(sid, 'home');
+    R.push({ screen: 'sheet', sid });
+  },
+  openSeriesFromPlayer() {
+    uiSheet(S.sid, 'player');
+    R.push({ screen: 'sheet', sid: S.sid, ep: S.ep });
+  },
+  closeSheet() {                          // X, backdrop, Esc
+    const from = S.sheetFrom;
+    sheet.close();
+    syncScroll();
+    if (from === 'home') { home.setPlaying(true); R.back({ screen: 'home' }); }
+    else R.back(playerRoute());           // player stays paused where it was
+  },
+  playFromSheet(ep) {
+    const sid = S.sheetSid, from = S.sheetFrom;
+    uiPlayer(sid, ep);                    // starts playback inside the tap (iOS sound)
+    const r = { screen: 'player', sid, ep };
+    if (from === 'home') R.replace(r);    // [home, sheet] -> [home, player]
+    else R.back(r, () => R.replace(r));   // [home, player, sheet] -> [home, player(ep)]
+  },
+  episodeChanged() { R.replace(playerRoute()); },
+  finished() {                            // after the last episode: back to the watch page
+    uiHome();
+    R.back({ screen: 'home' });
+  },
+  leavePlayer() {                         // Esc on desktop
+    uiHome();
+    R.back({ screen: 'home' });
+  }
+};
+
+/* ---------------- boot ---------------- */
+async function boot() {
+  try { await load(); }
+  catch (e) {
+    console.error(e);
+    document.body.innerHTML = '<div class="fatal"><b>Something went wrong loading the series.</b>Please refresh the page.</div>';
+    return;
+  }
+
+  home.init({
+    onOpenSeries: nav.openSeriesFromHome,
+    onPlaySeries: nav.playSeries,
+    onMuteChange: () => player.setMuted(S.muted),
+    onForcedMute: () => { S.muted = true; home.renderMute(); player.setMuted(true); }
+  });
+  player.init({
+    onEpisode: nav.episodeChanged,
+    onFinished: nav.finished,
+    onLogo: nav.openSeriesFromPlayer,
+    onForcedMute: () => { S.muted = true; home.renderMute(); }
+  });
+  sheet.init({ onClose: nav.closeSheet, onPlay: nav.playFromSheet });
+  R.onRoute(apply);
+
+  /* First load. A deep link becomes [home, link] so Back lands on home, not off the site.
+     After a reload the entries already exist (history.state is ours), so keep them. */
+  const r = validate(R.parse());
+  if (!R.isAppEntry()) {
+    R.replace({ screen: 'home' });
+    if (r.screen !== 'home') R.push(r);
+  } else if (r.screen === 'home') {
+    R.replace({ screen: 'home' });       // tidy an invalid URL
+  }
+  apply(r);
+
+  document.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (sheet.isOn()) { if (e.key === 'Escape') nav.closeSheet(); return; }
+    if (!player.isOn()) return;
+    if (e.key === ' ' || e.key === 'k') { e.preventDefault(); player.toggle(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); player.next(false); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); player.prev(); }
+    else if (e.key === 'Escape') nav.leavePlayer();
+  });
+
+  (function frame() {
+    if (!document.hidden) { if (player.isOn()) player.tick(); else home.tick(); }
+    requestAnimationFrame(frame);
+  })();
+}
+
+boot();
