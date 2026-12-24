@@ -161,6 +161,8 @@ function showEnd() {
   $('swHint').classList.remove('show');
   epTitle.classList.remove('show');
   hideSoundHint();
+  const bg = $('endBg'), cover = series() && series().cover;
+  if (cover) { bg.src = cover; bg.hidden = false; } else bg.hidden = true;
   stage.classList.add('ended');
   $('endCard').setAttribute('aria-hidden', 'false');
   $('endAgain').focus({ preventScroll: true });
