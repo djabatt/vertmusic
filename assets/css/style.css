@@ -129,6 +129,14 @@ img:not([src]),img[src=""]{visibility:hidden}
 .stage.loading .spin{display:block}
 .stage.failed .spin,.stage.failed .pp{display:none}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* sound button: faded while playing, full with the controls */
+.sndbox{position:absolute;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:7;display:flex;align-items:center;gap:10px}
+.snd{opacity:.45;transition:opacity .3s,border-color .2s}
+.stage.ui .snd{opacity:1}
+.tfs{font-size:12px;font-weight:500;letter-spacing:.04em;padding:8px 13px;border-radius:99px;background:rgba(255,255,255,.92);color:#05070D;
+  opacity:0;transform:translateX(6px);transition:opacity .3s,transform .3s;pointer-events:none;cursor:pointer;white-space:nowrap}
+.tfs.show{opacity:1;transform:none;pointer-events:auto}
+.eptitle{right:76px}
 /* first-time swipe hint */
 .swhint{position:absolute;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:7;display:flex;flex-direction:column;align-items:center;gap:6px;transform:translateX(-50%);
   font-size:12px;font-weight:400;letter-spacing:.06em;color:#fff;text-shadow:0 1px 10px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .5s;white-space:nowrap}

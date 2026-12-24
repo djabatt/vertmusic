@@ -14,6 +14,9 @@ export function renderMute() {
   $('muteBtn').setAttribute('aria-label', S.muted ? 'Turn sound on' : 'Turn sound off');
 }
 
+/* The player changed the session sound setting. */
+export function syncMute() { fv.muted = S.muted; renderMute(); }
+
 export function setPlaying(p) {
   wantPlay = p;
   if (!F) return;

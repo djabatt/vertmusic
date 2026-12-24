@@ -17,7 +17,7 @@ const HINT_DELAY = 3000;
 
 let cb = {};
 let busy = false;
-let titleT = 0, uiT = 0, uiUntil = 0, hintT = 0;
+let titleT = 0, uiT = 0, uiUntil = 0, hintT = 0, tfsT = 0;
 const UI_AFTER_PLAY = 2000;   // ms the controls stay up after playback starts
 const UI_AFTER_TAP = 2500;    // ms the controls stay up after a tap
 const TITLE_MS = 2000;
@@ -91,7 +91,7 @@ function loadEp(autoplay) {
   if (e.thumb) pv.poster = e.thumb; else pv.removeAttribute('poster');
   pv.src = e.video;
   pv.muted = S.muted;
-  if (autoplay) tryPlay(pv, cb.onForcedMute); else setPP(false);
+  if (autoplay) tryPlay(pv, forcedMute); else setPP(false);
 
   setImg($('plAmb'), e.thumb);
   const pe = s.episodes[S.ep - 1], ne = s.episodes[S.ep + 1];
@@ -153,13 +153,13 @@ export function step(dir) {
 
 export function prev() {
   if (S.ep > 0) slide(-1);
-  else { pv.currentTime = 0; tryPlay(pv, cb.onForcedMute); }
+  else { pv.currentTime = 0; tryPlay(pv, forcedMute); }
 }
 
 /* Tap / Space: toggle playback and bring the controls up. */
 export function toggle() {
   if (stage.classList.contains('failed')) return;
-  pv.paused ? tryPlay(pv, cb.onForcedMute) : pv.pause();
+  pv.paused ? tryPlay(pv, forcedMute) : pv.pause();
   revealUI(UI_AFTER_TAP);
 }
 
@@ -193,7 +193,36 @@ export function close() {
 }
 
 export const pause = () => pv.pause();
-export function setMuted(m) { pv.muted = m; }
+
+/* ---------- sound (one session setting shared with the home page) ---------- */
+export function renderMute() {
+  const b = $('plSnd');
+  b.innerHTML = S.muted ? I.muted : I.sound;
+  b.setAttribute('aria-label', S.muted ? 'Turn sound on' : 'Turn sound off');
+  b.setAttribute('aria-pressed', String(!S.muted));
+  if (!S.muted) hideSoundHint();
+}
+export function setMuted(m) { pv.muted = m; renderMute(); }
+
+/* "Tap for sound" pill next to the sound button, for 4 s (deep links start muted). */
+export function soundHint() {
+  if (!S.muted || !isOn()) return;
+  $('plTfs').classList.add('show');
+  clearTimeout(tfsT);
+  tfsT = setTimeout(hideSoundHint, 4000);
+}
+function hideSoundHint() { clearTimeout(tfsT); $('plTfs').classList.remove('show'); }
+
+/* Click handler: unmuting calls play() inside the tap, which is what iOS needs for sound. */
+function toggleSound() {
+  S.muted = !S.muted;
+  pv.muted = S.muted;
+  renderMute();
+  if (!S.muted && pv.paused && !stage.classList.contains('failed') && !stage.classList.contains('ended')) tryPlay(pv, forcedMute);
+  revealUI(UI_AFTER_TAP);
+  cb.onMuteChange && cb.onMuteChange();
+}
+function forcedMute() { cb.onForcedMute && cb.onForcedMute(); renderMute(); soundHint(); }
 
 export function tick() {
   if (pv.duration) prog.style.width = `${(pv.currentTime / pv.duration) * 100}%`;
@@ -231,6 +260,9 @@ export function init(callbacks) {
     tap: toggle,
     wheel: dir => step(dir)
   });
+  $('plSnd').addEventListener('click', toggleSound);
+  $('plTfs').addEventListener('click', () => { if (S.muted) toggleSound(); });
+  renderMute();
   $('plUp').addEventListener('click', () => step(-1));
   $('plDown').addEventListener('click', () => step(1));
 }

@@ -116,7 +116,8 @@ async function boot() {
     onEpisode: nav.episodeChanged,
     onFinished: nav.finished,
     onLogo: nav.openSeriesFromPlayer,
-    onForcedMute: () => { S.muted = true; home.renderMute(); }
+    onForcedMute: () => { S.muted = true; home.renderMute(); },
+    onMuteChange: () => home.syncMute()
   });
   sheet.init({ onClose: nav.closeSheet, onPlay: nav.playFromSheet });
   R.onRoute(apply);
@@ -131,6 +132,7 @@ async function boot() {
     R.replace({ screen: 'home' });       // tidy an invalid URL
   }
   apply(r);
+  if (player.isOn()) player.soundHint();   // deep link straight into the player: starts muted
 
   document.addEventListener('keydown', e => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
