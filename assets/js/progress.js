@@ -14,6 +14,10 @@ export function markWatched(slug, i) {
   if (!w.includes(i)) { w.push(i); save(); }
 }
 
+/* One-off flags (e.g. "swipe hint already learned"). */
+export function getFlag(key) { try { return localStorage.getItem(key) === '1'; } catch (e) { return false; } }
+export function setFlag(key) { try { localStorage.setItem(key, '1'); } catch (e) { /* private mode */ } }
+
 /* What the series page's main button does: first unwatched episode, restarted from 0. */
 export function nextUp(s) {
   const w = watched[s.slug] || [];

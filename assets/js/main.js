@@ -6,7 +6,8 @@ import * as home from './home.js';
 import * as player from './player.js';
 import * as sheet from './series.js';
 
-const syncScroll = () => { document.body.style.overflow = player.isOn() || sheet.isOn() ? 'hidden' : ''; };
+/* Lock page scrolling (and iOS bounce / pull-to-refresh) while the player or series page is up. */
+const syncScroll = () => { document.documentElement.classList.toggle('locked', player.isOn() || sheet.isOn()); };
 
 /* Make a parsed route safe: unknown or coming-soon series -> home, bad episode number -> 0. */
 function validate(r) {
@@ -136,8 +137,8 @@ async function boot() {
     if (sheet.isOn()) { if (e.key === 'Escape') nav.closeSheet(); return; }
     if (!player.isOn()) return;
     if (e.key === ' ' || e.key === 'k') { e.preventDefault(); player.toggle(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); player.next(false); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); player.prev(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); player.step(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); player.step(-1); }
     else if (e.key === 'Escape') nav.leavePlayer();
   });
 

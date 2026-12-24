@@ -3,18 +3,21 @@
    permission per element after a user gesture, so reusing it keeps sound on across episodes. */
 import { S } from './state.js';
 import { getSeries } from './data.js';
-import { markWatched } from './progress.js';
+import { markWatched, getFlag, setFlag } from './progress.js';
 import { preloadVideo, preloadImage } from './preload.js';
 import { attachPager } from './gestures.js';
 import { $, esc, I, setImg, tryPlay, reducedMotion } from './ui.js';
 
 const player = $('player'), stage = $('stage'), track = $('track'), pv = $('pv');
 const ppBtn = $('plPP'), epTitle = $('epTitle'), prog = $('plProg');
-const SLIDE_MS = 340;
+const SLIDE_MS = 280;
+const SLIDE_EASE = 'cubic-bezier(.2,.9,.25,1)';
+const HINT_KEY = 'vm-swipe-hint-v1';   // set once the viewer has swiped
+const HINT_DELAY = 3000;
 
 let cb = {};
 let busy = false;
-let titleT = 0, uiT = 0, uiUntil = 0;
+let titleT = 0, uiT = 0, uiUntil = 0, hintT = 0;
 const UI_AFTER_PLAY = 2000;   // ms the controls stay up after playback starts
 const UI_AFTER_TAP = 2500;    // ms the controls stay up after a tap
 const TITLE_MS = 2000;
@@ -53,8 +56,29 @@ function showTitle() {
 }
 
 function setTrack(y, animate) {
-  track.style.transition = animate ? `transform ${SLIDE_MS}ms cubic-bezier(.2,.85,.25,1)` : 'none';
+  track.style.transition = animate ? `transform ${SLIDE_MS}ms ${SLIDE_EASE}` : 'none';
   track.style.transform = `translate3d(0,${y}px,0)`;
+}
+
+/* ---------- first-time swipe hint ----------
+   3 s into an episode that has a next one, until the viewer swipes for the first time. */
+function scheduleHint() {
+  clearTimeout(hintT);
+  $('swHint').classList.remove('show');
+  const s = series();
+  if (getFlag(HINT_KEY) || !s || S.ep >= s.episodes.length - 1) return;
+  hintT = setTimeout(() => { if (isOn() && !busy && !pv.paused) $('swHint').classList.add('show'); }, HINT_DELAY);
+}
+function learnedSwipe() {
+  clearTimeout(hintT);
+  $('swHint').classList.remove('show');
+  setFlag(HINT_KEY);
+}
+
+function updateArrows() {
+  const s = series();
+  $('plUp').disabled = !s || S.ep <= 0;
+  $('plDown').disabled = !s || S.ep >= s.episodes.length - 1;
 }
 
 /* ---------- episode loading ---------- */
@@ -75,6 +99,8 @@ function loadEp(autoplay) {
   setImg($('paneN'), ne && ne.thumb);
 
   $('plLogo').textContent = s.title;
+  updateArrows();
+  scheduleHint();
   $('plLogo').setAttribute('aria-label', `Open ${s.title} series page`);
   showTitle();
 
@@ -119,6 +145,12 @@ export function next(fromEnd) {
   else if (fromEnd) cb.onFinished && cb.onFinished();
 }
 
+/* A change of episode the viewer asked for (swipe, wheel, keys, arrows): also retires the hint. */
+export function step(dir) {
+  learnedSwipe();
+  if (dir > 0) next(false); else prev();
+}
+
 export function prev() {
   if (S.ep > 0) slide(-1);
   else { pv.currentTime = 0; tryPlay(pv, cb.onForcedMute); }
@@ -153,6 +185,8 @@ export function close() {
   pv.pause();
   clearTimeout(titleT);
   clearTimeout(uiT);
+  clearTimeout(hintT);
+  $('swHint').classList.remove('show');
   player.classList.remove('on');
   player.setAttribute('aria-hidden', 'true');
   S.sid = null;
@@ -192,9 +226,11 @@ export function init(callbacks) {
     canGo: dir => { const s = series(); return !!s && S.ep + dir >= 0 && S.ep + dir < s.episodes.length; },
     dragStart: () => stage.classList.add('drag'),
     move: dy => setTrack(dy, false),
-    commit: dir => slide(dir),
+    commit: dir => { learnedSwipe(); slide(dir); },
     cancel: () => { setTrack(0, true); stage.classList.remove('drag'); },
     tap: toggle,
-    wheel: dir => (dir > 0 ? slide(1) : prev())
+    wheel: dir => step(dir)
   });
+  $('plUp').addEventListener('click', () => step(-1));
+  $('plDown').addEventListener('click', () => step(1));
 }

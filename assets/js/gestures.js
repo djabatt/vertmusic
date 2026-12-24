@@ -9,7 +9,7 @@ const DRAG_START = 8;       // px before a press counts as a drag
 const TAP_MOVE = 12;        // px
 const TAP_TIME = 500;       // ms
 const COMMIT = 0.18;        // fraction of stage height
-const FLICK = 0.45;         // px/ms
+const FLICK = 0.35;         // px/ms
 const RUBBER = 0.28;
 const WHEEL_LOCK = 700;     // ms
 
