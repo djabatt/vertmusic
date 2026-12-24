@@ -20,7 +20,7 @@ export const I = {
   muted: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
   sound: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
   check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#27E6F9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  vmBars: (size = 34) => `<svg width="${size}" height="${size}" viewBox="0 0 26 26" aria-hidden="true"><g fill="url(#vmg)"><rect x="2" y="10" width="2.6" height="6" rx="1.3"/><rect x="7" y="7" width="2.6" height="12" rx="1.3"/><rect x="11.7" y="2" width="2.6" height="22" rx="1.3"/><rect x="16.4" y="7" width="2.6" height="12" rx="1.3"/><rect x="21.4" y="10" width="2.6" height="6" rx="1.3"/></g></svg>`
+  vmLogo: '<picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img class="vmlogo" src="assets/img/vm-logo.png" alt="" aria-hidden="true"></picture>'
 };
 
 /* Series logo: the image from series.md "logo:", or a text lockup (artist small, title big)

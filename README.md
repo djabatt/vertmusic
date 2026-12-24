@@ -45,8 +45,12 @@ Always check swipe and sound on a real iPhone.
    The series description goes here, below the closing line. Blank lines start new paragraphs.
    ```
 
-   Optional for the featured series: `featuredVideo: trailer.mp4` (defaults to episode 1)
-   and `featuredStart: 7.5` (seconds to skip at the start, e.g. a logo intro).
+   Optional for the featured series:
+   - `trailer: trailer.mp4` plays `<MEDIA_BASE>/trailer/trailer.mp4` on the home page
+     (`trailerStart:` seconds to skip). If the trailer is missing locally at build time, or
+     fails to load in the browser, episode 1 plays instead.
+   - `featuredStart: 7.5` sets the seconds to skip when episode 1 is featured (e.g. a logo intro).
+   - `featuredVideo: some.mp4` plays a different file from the series folder (instead of `trailer`).
 
 3. Upload the videos to the media bucket under `<slug>/` (locally: `media/<slug>/`).
 4. Run `npm run thumbs` to make the episode thumbnails (`series/<slug>/thumbs/epNN.jpg`, first

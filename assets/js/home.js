@@ -30,14 +30,29 @@ export function tick() {
   prog.style.width = `${span > 0 ? Math.max(0, (fv.currentTime - start) / span) * 100 : 0}%`;
 }
 
+function setFeaturedSource(url, skip) {
+  start = skip;
+  fv.src = url;
+  if (start) fv.addEventListener('loadedmetadata', () => { fv.currentTime = start; }, { once: true });
+}
+
 function renderFeatured() {
   F = featured();
   if (!F) { feat.hidden = true; return; }
-  start = F.featuredStart || 0;
   const first = F.episodes[0];
   if (first && first.thumb) fv.poster = first.thumb;
-  fv.src = F.featuredVideo;
-  if (start) fv.addEventListener('loadedmetadata', () => { fv.currentTime = start; }, { once: true });
+  setFeaturedSource(F.featuredVideo, F.featuredStart || 0);
+  /* trailer missing or broken -> fall back to episode 1 (once) */
+  if (F.featuredFallback) {
+    const fb = F.featuredFallback;
+    const onError = () => {
+      if (!fv.getAttribute('src')) return;
+      fv.removeEventListener('error', onError);
+      setFeaturedSource(fb.video, fb.start || 0);
+      if (wantPlay) setPlaying(true);
+    };
+    fv.addEventListener('error', onError);
+  }
   setImg($('featAmb'), F.cover);
   $('featLogo').innerHTML = logoHTML(F);
   const n = F.episodes.length;
@@ -54,7 +69,7 @@ function card(s) {
 }
 
 function soonCard(title, sub) {
-  return `<div class="card soon"><span class="th"><span class="tag">${I.vmBars(34)}<b>COMING SOON</b><span>${esc(sub)}</span></span></span>` +
+  return `<div class="card soon"><span class="th"><span class="tag">${I.vmLogo}<b>COMING SOON</b><span>${esc(sub)}</span></span></span>` +
     `<span class="nm">${esc(title)}</span><span class="sub">Stay tuned</span></div>`;
 }
 
