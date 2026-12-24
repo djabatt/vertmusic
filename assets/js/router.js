@@ -3,6 +3,7 @@
    URLs (query strings, so any static host serves them without rewrite rules):
      /                                   home
      ?series=wichita-lineman&ep=3        full-screen player, episode 3
+     ?series=wichita-lineman&ep=trailer  full-screen trailer (swipe up = EP 01)
      ?series=wichita-lineman&view=series series page opened from home
      ?series=wichita-lineman&ep=3&view=series   series page over the paused player
 
@@ -21,7 +22,7 @@ export function parse(search = location.search) {
   const sid = q.get('series');
   if (!sid) return { screen: 'home' };
   const raw = q.get('ep');
-  const ep = raw != null && /^\d+$/.test(raw) && +raw >= 1 ? +raw - 1 : null;
+  const ep = raw === 'trailer' ? -1 : raw != null && /^\d+$/.test(raw) && +raw >= 1 ? +raw - 1 : null;
   if (q.get('view') === 'series') return { screen: 'sheet', sid, ep };
   return { screen: 'player', sid, ep: ep ?? 0 };
 }
@@ -29,7 +30,7 @@ export function parse(search = location.search) {
 export function toUrl(r) {
   if (r.screen === 'home') return BASE;
   const q = new URLSearchParams({ series: r.sid });
-  if (r.ep != null) q.set('ep', String(r.ep + 1));
+  if (r.ep != null) q.set('ep', r.ep === -1 ? 'trailer' : String(r.ep + 1));
   if (r.screen === 'sheet') q.set('view', 'series');
   return `${BASE}?${q}`;
 }

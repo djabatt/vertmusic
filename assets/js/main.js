@@ -14,7 +14,8 @@ function validate(r) {
   if (r.screen === 'home') return r;
   const s = getSeries(r.sid);
   if (!s) return { screen: 'home' };
-  if (r.ep != null && (r.ep < 0 || r.ep >= s.episodes.length)) r = { ...r, ep: 0 };
+  if (r.ep === -1 && !s.trailer) r = { ...r, ep: 0 };
+  if (r.ep != null && (r.ep < -1 || r.ep >= s.episodes.length)) r = { ...r, ep: 0 };
   return r;
 }
 
@@ -60,9 +61,14 @@ function apply(r) {
 const playerRoute = () => ({ screen: 'player', sid: S.sid, ep: S.ep });
 
 const nav = {
-  playSeries(sid) {                       // rail card: straight into Episode 1
+  playSeries(sid) {                       // rail card / "Watch Wichita Lineman": straight into EP 01
     uiPlayer(sid, 0);
     R.push({ screen: 'player', sid, ep: 0 });
+  },
+  playTrailer(sid) {                      // featured trailer caption: full screen, with sound (this tap allows it)
+    if (S.muted) { S.muted = false; home.syncMute(); player.setMuted(false); }
+    uiPlayer(sid, -1);
+    R.push({ screen: 'player', sid, ep: -1 });
   },
   openSeriesFromHome(sid) {
     uiSheet(sid, 'home');
@@ -109,6 +115,7 @@ async function boot() {
   home.init({
     onOpenSeries: nav.openSeriesFromHome,
     onPlaySeries: nav.playSeries,
+    onPlayTrailer: nav.playTrailer,
     onMuteChange: () => player.setMuted(S.muted),
     onForcedMute: () => { S.muted = true; home.renderMute(); player.setMuted(true); }
   });

@@ -24,6 +24,14 @@ const TITLE_MS = 2000;
 
 export const isOn = () => player.classList.contains('on');
 const series = () => getSeries(S.sid);
+/* Item at position i: -1 is the trailer (only when the session started from it), else an episode. */
+const minEp = () => (S.intro && series() && series().trailer ? -1 : 0);
+function item(i) {
+  const s = series();
+  if (!s || i < minEp() || i >= s.episodes.length) return null;
+  if (i === -1) return { title: 'Vertical Music', label: 'TRAILER', video: s.trailer.video, thumb: s.trailer.thumb, start: s.trailer.start };
+  return { ...s.episodes[i], label: epLabel(i + 1) };
+}
 
 /* ---------- overlays ----------
    Minimal while playing: only the video, the progress line and a faded sound button.
@@ -48,8 +56,8 @@ export const epLabel = n => `EP ${String(n).padStart(2, '0')}`;
 
 /* Shown only when the episode changes: "EP 03" + title, then fades. */
 function showTitle() {
-  const e = series().episodes[S.ep];
-  epTitle.innerHTML = `<small>${epLabel(S.ep + 1)}</small><b>${esc(e.title)}</b>`;
+  const e = item(S.ep);
+  epTitle.innerHTML = `<small>${e.label}</small><b>${esc(e.title)}</b>`;
   epTitle.classList.add('show');
   clearTimeout(titleT);
   titleT = setTimeout(() => epTitle.classList.remove('show'), TITLE_MS);
@@ -66,7 +74,7 @@ function scheduleHint() {
   clearTimeout(hintT);
   $('swHint').classList.remove('show');
   const s = series();
-  if (getFlag(HINT_KEY) || !s || S.ep >= s.episodes.length - 1) return;
+  if (getFlag(HINT_KEY) || !s || !item(S.ep + 1)) return;
   hintT = setTimeout(() => { if (isOn() && !busy && !pv.paused) $('swHint').classList.add('show'); }, HINT_DELAY);
 }
 function learnedSwipe() {
@@ -77,13 +85,13 @@ function learnedSwipe() {
 
 function updateArrows() {
   const s = series();
-  $('plUp').disabled = !s || S.ep <= 0;
-  $('plDown').disabled = !s || S.ep >= s.episodes.length - 1;
+  $('plUp').disabled = !s || !item(S.ep - 1);
+  $('plDown').disabled = !s || !item(S.ep + 1);
 }
 
 /* ---------- episode loading ---------- */
 function loadEp(autoplay) {
-  const s = series(), e = s.episodes[S.ep];
+  const s = series(), e = item(S.ep);
   hideEnd();
   stage.classList.remove('failed');
   stage.classList.add('loading');
@@ -92,10 +100,11 @@ function loadEp(autoplay) {
   if (e.thumb) pv.poster = e.thumb; else pv.removeAttribute('poster');
   pv.src = e.video;
   pv.muted = S.muted;
+  if (e.start) pv.addEventListener('loadedmetadata', () => { if (pv.currentTime < e.start) pv.currentTime = e.start; }, { once: true });
   if (autoplay) tryPlay(pv, forcedMute); else setPP(false);
 
   setImg($('plAmb'), e.thumb);
-  const pe = s.episodes[S.ep - 1], ne = s.episodes[S.ep + 1];
+  const pe = item(S.ep - 1), ne = item(S.ep + 1);
   setImg($('paneP'), pe && pe.thumb);
   setImg($('paneN'), ne && ne.thumb);
 
@@ -114,7 +123,7 @@ function slide(dir) {
   const s = series();
   if (!s || busy) return;
   const t = S.ep + dir;
-  if (t < 0 || t >= s.episodes.length) { setTrack(0, true); stage.classList.remove('drag'); return; }
+  if (!item(t)) { setTrack(0, true); stage.classList.remove('drag'); return; }
   busy = true;
   pv.pause();
   stage.classList.add('drag');
@@ -141,8 +150,8 @@ function slide(dir) {
 export function next(fromEnd) {
   const s = series();
   if (!s) return;
-  if (fromEnd) markWatched(s.slug, S.ep);
-  if (S.ep < s.episodes.length - 1) slide(1);
+  if (fromEnd && S.ep >= 0) markWatched(s.slug, S.ep);
+  if (item(S.ep + 1)) slide(1);
   else if (fromEnd) showEnd();
 }
 
@@ -170,8 +179,8 @@ export function step(dir) {
 }
 
 export function prev() {
-  if (S.ep > 0) slide(-1);
-  else { pv.currentTime = 0; tryPlay(pv, forcedMute); }
+  if (item(S.ep - 1)) slide(-1);
+  else { pv.currentTime = item(S.ep).start || 0; tryPlay(pv, forcedMute); }
 }
 
 /* Tap / Space: toggle playback and bring the controls up. */
@@ -187,6 +196,7 @@ export function open(sid, ep, { autoplay = true } = {}) {
   busy = false;
   S.sid = sid;
   S.ep = ep;
+  S.intro = ep === -1;
   player.classList.add('on');
   player.setAttribute('aria-hidden', 'false');
   loadEp(autoplay);
@@ -194,6 +204,7 @@ export function open(sid, ep, { autoplay = true } = {}) {
 
 /* Jump to an episode in the open series without the slide animation. */
 export function show(ep, { autoplay = true } = {}) {
+  if (ep === -1) S.intro = true;
   S.ep = ep;
   setTrack(0, false);
   loadEp(autoplay);
@@ -209,6 +220,7 @@ export function close() {
   player.classList.remove('on');
   player.setAttribute('aria-hidden', 'true');
   S.sid = null;
+  S.intro = false;
 }
 
 export const pause = () => pv.pause();
@@ -271,7 +283,7 @@ export function init(callbacks) {
   attachPager({
     hit: $('plHit'), stage,
     isBusy: () => busy || isEnded(),
-    canGo: dir => { const s = series(); return !!s && S.ep + dir >= 0 && S.ep + dir < s.episodes.length; },
+    canGo: dir => !!item(S.ep + dir),
     dragStart: () => stage.classList.add('drag'),
     move: dy => setTrack(dy, false),
     commit: dir => { learnedSwipe(); slide(dir); },

@@ -39,23 +39,39 @@ function setFeaturedSource(url, skip) {
   if (start) fv.addEventListener('loadedmetadata', () => { fv.currentTime = start; }, { once: true });
 }
 
+/* Caption over the featured video.
+   Trailer mode: VM logo + "Every Song Tells a Story." (tap = trailer full screen with sound)
+                 + "Watch <series>" (EP 01).
+   Series mode (no trailer): series title + episode count (tap = series page). */
+function renderCaption() {
+  const trailer = !!F.trailer;
+  $('featTrailer').hidden = !trailer;
+  $('featWho').hidden = trailer;
+  feat.classList.toggle('trailer', trailer);
+  $('featWatch').textContent = `Watch ${F.title}`;
+  const first = F.episodes[0];
+  const poster = trailer ? F.trailer.thumb : first && first.thumb;
+  if (poster) fv.poster = poster; else fv.removeAttribute('poster');
+}
+
 function renderFeatured() {
   F = featured();
   if (!F) { feat.hidden = true; return; }
-  const first = F.episodes[0];
-  if (first && first.thumb) fv.poster = first.thumb;
   setFeaturedSource(F.featuredVideo, F.featuredStart || 0);
-  /* trailer missing or broken -> fall back to episode 1 (once) */
+  /* trailer missing or broken -> fall back to episode 1 (once), and stop offering the trailer */
   if (F.featuredFallback) {
     const fb = F.featuredFallback;
     const onError = () => {
       if (!fv.getAttribute('src')) return;
       fv.removeEventListener('error', onError);
+      F.trailer = null;
+      renderCaption();
       setFeaturedSource(fb.video, fb.start || 0);
       if (wantPlay) setPlaying(true);
     };
     fv.addEventListener('error', onError);
   }
+  renderCaption();
   setImg($('featAmb'), F.cover);
   $('featLogo').innerHTML = logoHTML(F);
   const n = F.episodes.length;
@@ -96,6 +112,8 @@ export function init(callbacks) {
   $('featHit').addEventListener('click', toggle);
   $('featHit').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
   $('featWho').addEventListener('click', () => F && cb.onOpenSeries(F.slug));
+  $('featTrailerOpen').addEventListener('click', () => F && F.trailer && cb.onPlayTrailer(F.slug));
+  $('featWatch').addEventListener('click', () => F && cb.onPlaySeries(F.slug));
   $('muteBtn').addEventListener('click', () => {
     S.muted = !S.muted;
     renderMute();
