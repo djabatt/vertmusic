@@ -28,7 +28,7 @@ const WANT_DIST = process.argv.includes('--dist');
 
 const SERIES_KEYS = ['title', 'slug', 'artist', 'genre', 'accent', 'order', 'status', 'featured',
   'featuredVideo', 'featuredStart', 'trailer', 'trailerStart', 'logo', 'cover', 'coverFrame', 'credit', 'label', 'episodes'];
-const EPISODE_KEYS = ['title', 'video', 'thumb', 'duration', 'description'];
+const EPISODE_KEYS = ['title', 'video', 'thumb', 'thumbAt', 'duration', 'description'];
 const STATUSES = ['live', 'coming-soon'];
 
 const errors = [];
@@ -136,6 +136,7 @@ function readSeries(folder) {
     for (const k of Object.keys(e)) if (!EPISODE_KEYS.includes(k)) warn(ew, `unknown field "${k}" (typo?)`);
     if (!isStr(e.title)) err(ew, '"title" is required');
     if (e.description != null && !isStr(e.description)) err(ew, '"description" must be text');
+    if (e.thumbAt != null && !(Number.isFinite(e.thumbAt) && e.thumbAt >= 0)) err(ew, '"thumbAt" must be a number of seconds');
     const video = mediaUrl(slug, e.video, ew, 'video');
 
     const thumb = e.thumb != null
@@ -152,7 +153,7 @@ function readSeries(folder) {
     if (duration == null && e.duration == null) warn(ew, 'no duration (add "duration:" or install ffprobe)');
 
     return { n, title: isStr(e.title) ? e.title.trim() : '', description: isStr(e.description) ? e.description.trim() : '',
-      video: video.url, thumb, duration };
+      video: video.url, thumb, duration, thumbAt: e.thumbAt ?? null };
   }).filter(Boolean);
 
   const noThumb = episodes.filter(e => !e.thumb).length;

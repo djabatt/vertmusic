@@ -57,7 +57,7 @@ for (const s of series) {
     const input = localOrUrl(ep.video);
     if (!exists(input)) { console.warn(`  skip  ${s.slug} ep ${ep.n}: no video at ${ep.video}`); failed++; continue; }
     fs.mkdirSync(path.dirname(out), { recursive: true });
-    const t = firstVisible(input);
+    const t = ep.thumbAt != null ? ep.thumbAt : firstVisible(input);   // series.md "thumbAt" overrides (e.g. skip a logo intro)
     const e = grab(input, t, WIDTH, out);
     if (!e) { made++; console.log(`  ok    ${rel(out)}  (at ${t.toFixed(2)} s, ${Math.round(fs.statSync(out).size / 1024)} KB)`); }
     else { failed++; console.warn(`  FAIL  ${s.slug} ep ${ep.n}: ${e}`); }

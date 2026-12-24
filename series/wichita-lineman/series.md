@@ -11,12 +11,14 @@ status: live
 featured: true
 credit: Commissioned by Primary Wave
 trailer: trailer.mp4        # media/trailer/trailer.mp4; until it exists the home page features episode 1
-featuredStart: 7.5          # when episode 1 is featured, skip its ~7 s Vertical Music logo intro (check on the final cut)
+featuredStart: 6.2          # when EP 01 is featured, skip its Vertical Music logo intro (final cut: intro ends at ~6 s)
+coverFrame: { episode: 2, time: 20 }   # cover.jpg = EP 02 at 20 s (open road, poles, clouds)
 # logo: logo.svg            # add when the series logo arrives
 # cover: cover.jpg          # default: cover.jpg if present, else the first episode thumbnail
 episodes:
   - title: Up the Pole
     video: ep01.mp4
+    thumbAt: 6.5              # first frame after the logo intro
     duration: 97
     description: Ray climbs into a stormy sky to fix a line no one else will touch.
   - title: Two Hundred Miles
@@ -37,6 +39,7 @@ episodes:
     description: A voice cuts through the truck radio. Ray is sure he has heard it before.
   - title: Porch Light
     video: ep06.mp4
+    thumbAt: 3.5              # after the burned-in title
     duration: 100
     description: A lone house under the moon, and a light someone left on for him.
   - title: The Driveway
@@ -49,10 +52,12 @@ episodes:
     description: Alone at the foot of a pole after midnight, Ray is not as alone as he thinks.
   - title: The Long Road
     video: ep09.mp4
+    thumbAt: 2.5              # after the burned-in title
     duration: 100
     description: Ray follows the wire south as the morning wind comes up across the plains.
   - title: Homecoming
     video: ep10.mp4
+    thumbAt: 2.5              # after the burned-in title
     duration: 100
     description: The last call of the job, and the one Ray has been putting off for years.
 ---
