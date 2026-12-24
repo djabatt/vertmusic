@@ -1,0 +1,23 @@
+{
+  "name": "vertmusic",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Vertical Music watch portal (watch.verticalmusic.ai): static vertical-video player built from series/*/series.md",
+  "scripts": {
+    "data": "node tools/build.js",
+    "build": "node tools/build.js --dist",
+    "thumbs": "node tools/build.js && node tools/thumbs.js && node tools/build.js",
+    "dev": "node tools/build.js && serve . -l 3000"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/djabatt/vertmusic.git"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "gray-matter": "^4.0.3",
+    "serve": "^14.2.8"
+  }
+}
