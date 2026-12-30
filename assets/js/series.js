@@ -1,4 +1,4 @@
-/* Series main page: cover, logo, meta, Play/Continue, episode list (no thumbnails: number, title,
+/* Series main page: cover, logo, meta, Play/Continue, episode list (9:16 thumbnail, number, title,
    description; ✓ watched, now playing). */
 import { S } from './state.js';
 import { getSeries } from './data.js';
@@ -43,6 +43,7 @@ export function open(sid, from, nowEp = -1) {
     const now = i === nowEp, done = isWatched(s.slug, i);
     const status = now ? 'Now playing' : done ? 'Watched' : '';
     return `<button class="ep${now ? ' now' : ''}${done && !now ? ' done' : ''}" data-ep="${i}"${now ? ' aria-current="true"' : ''}>` +
+      `<span class="t">${e.thumb ? `<img src="${esc(e.thumb)}" alt="" loading="lazy" decoding="async">` : ''}</span>` +
       `<span class="tx"><small>${epLabel(i + 1)}${e.duration ? ` · ${fmt(e.duration)}` : ''}</small><b>${esc(e.title)}</b><span>${now ? 'Now playing' : esc(e.description)}</span></span>` +
       `<span class="st">${now ? '<span class="eq"><i></i><i></i><i></i></span>' : done ? I.check : ''}` +
       `${status ? `<span class="sr">${status}</span>` : ''}</span></button>`;

@@ -38,23 +38,35 @@
      One screen, no scrolling on phones: the series cover (or the trailer, muted, if series.md says
      "homeBackground: trailer") behind a dark gradient, the series title and two big buttons.
      The background is decoration only: tapping it does nothing. -->
-<main class="home" id="home">
+<main class="home" id="home" data-layout="buttons">
   <div class="amb" aria-hidden="true"><img id="homeAmb" alt=""></div>
   <div class="frame" id="homeFrame">
-    <div class="bg" aria-hidden="true"><img id="homeCover" alt=""><video id="fv" muted loop playsinline preload="metadata" tabindex="-1" hidden></video></div>
+    <div class="bg" aria-hidden="true"><img id="homeCover" alt=""><video id="fv" muted loop playsinline autoplay preload="auto" tabindex="-1" hidden></video></div>
     <div class="shade" aria-hidden="true"></div>
     <header class="htop">
       <a class="vm" href="https://www.verticalmusic.ai" aria-label="Vertical Music home">
         <picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt="Vertical Music" width="640" height="265"></picture>
       </a>
     </header>
-    <div class="hbody">
+    <!-- layout "buttons" (HOME_LAYOUT=buttons, default): title, two big buttons, Episodes link -->
+    <div class="hbody" id="homeButtons">
       <h1 class="htitle" id="homeTitle"></h1>
       <div class="hbtns">
         <button class="hbtn primary" id="homeTrailer"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch Trailer</button>
         <button class="hbtn" id="homeAll"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span id="homeAllLabel">Watch All Episodes</span></button>
       </div>
       <button class="hlink" id="homeList">Episodes</button>
+    </div>
+    <!-- layout "cards" (HOME_LAYOUT=cards): hero (tap = episodes page), then two 2:3 cards -->
+    <div class="hcbody" id="homeCards" hidden>
+      <div class="hero" id="homeHero">
+        <h1 class="htitle" id="heroTitle"></h1>
+        <button class="hlink" id="heroList">Episodes</button>
+      </div>
+      <div class="hcards">
+        <button class="hcard" id="cardTrailer"><img id="cardTrailerImg" alt="" decoding="async"><span class="pl"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="cl"><b>Watch Trailer</b><small id="cardTrailerMeta"></small></span></button>
+        <button class="hcard" id="cardAll"><img id="cardAllImg" alt="" decoding="async"><span class="pl"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></span><span class="cl"><b id="cardAllLabel">Watch All Episodes</b><small id="cardAllMeta"></small></span></button>
+      </div>
     </div>
   </div>
 </main>

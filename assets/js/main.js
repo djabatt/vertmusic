@@ -29,7 +29,7 @@ function uiHome() {
 
 function uiPlayer(sid, ep, { autoplay = true } = {}) {
   if (sheet.isOn()) sheet.close();
-  home.setPlaying(false);
+  home.setPlaying(false, { release: true });
   if (player.isOn() && S.sid === sid) { if (S.ep !== ep) player.show(ep, { autoplay }); }
   else player.open(sid, ep, { autoplay });
   syncScroll();
@@ -48,7 +48,7 @@ function apply(r) {
   if (r.screen === 'player') return uiPlayer(r.sid, r.ep);   // same series+episode = back from the series page: stays paused
   /* series page */
   if (r.ep != null) {
-    if (!player.isOn() || S.sid !== r.sid) { home.setPlaying(false); player.open(r.sid, r.ep, { autoplay: false }); }
+    if (!player.isOn() || S.sid !== r.sid) { home.setPlaying(false, { release: true }); player.open(r.sid, r.ep, { autoplay: false }); }
     else if (S.ep !== r.ep) player.show(r.ep, { autoplay: false });
     uiSheet(r.sid, 'player');
   } else {

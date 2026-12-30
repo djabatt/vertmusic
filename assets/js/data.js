@@ -15,3 +15,5 @@ export const liveSeries = () => DATA.series.filter(s => s.status === 'live');
 export const getSeries = slug => DATA.series.find(s => s.slug === slug && s.status === 'live') || null;
 export const getEpisode = (slug, i) => { const s = getSeries(slug); return s ? s.episodes[i] || null : null; };
 export const featured = () => getSeries(DATA.featured) || liveSeries()[0] || null;
+/* Home layout from the build (HOME_LAYOUT): "buttons" (default) or "cards". */
+export const layout = () => (DATA.layout === 'cards' ? 'cards' : 'buttons');

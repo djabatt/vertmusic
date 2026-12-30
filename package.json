@@ -8,8 +8,12 @@
     "build": "node tools/build.js --dist",
     "encode": "node tools/encode.js",
     "cover": "node tools/build.js && node tools/thumbs.js && node tools/build.js",
+    "thumbs": "npm run cover",
     "dev": "node tools/build.js && serve . -l 3000",
-    "deploy": "npm run build -- --dist && wrangler pages deploy dist --project-name vertical-music-watch --branch main",
+    "dev:cards": "node tools/build.js --layout=cards && serve . -l 3000",
+    "deploy": "node tools/deploy.js main",
+    "deploy:demo1": "node tools/deploy.js demo1",
+    "deploy:demo2": "node tools/deploy.js demo2",
     "serve:dist": "serve dist -l 3001"
   },
   "repository": {
