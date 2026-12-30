@@ -5,6 +5,7 @@
  *   npm run encode                    encode everything that is missing or older than its original
  *   node tools/encode.js --force      re-encode everything
  *   node tools/encode.js ep03 trailer only these outputs
+ *   node tools/encode.js --hd         full-HD encodes for R2 into media-hd/ (npm run encode:hd)
  *
  * Map:  media/originals/Episode_N.mp4  ->  media/wichita-lineman/epNN.mp4
  *       media/originals/trailer.mp4    ->  media/trailer/trailer.mp4      (skipped while missing)
@@ -13,6 +14,8 @@
  * 2-pass 1600k (maxrate 2000k, bufsize 3200k), AAC 128k stereo, +faststart.
  * Every output must be under LIMIT (Cloudflare Pages caps files at 25 MiB); a file that comes out
  * too big is re-encoded at a bitrate computed from its duration.
+ * --hd: 1080x1920, H.264 High, 2-pass 5000k (maxrate 6500k, bufsize 10000k), AAC 160k, +faststart,
+ * into media-hd/<same paths> (served from R2, so no 25 MiB cap; ~60 MB per episode).
  * Needs ffmpeg + ffprobe on PATH.
  */
 'use strict';
@@ -23,9 +26,12 @@ const { spawnSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const ORIG = path.join(ROOT, 'media', 'originals');
-const LIMIT = 24 * 1000 * 1000;              // bytes; stays clear of the 25 MiB Pages cap
-const AUDIO_K = 128;
-const V = { w: 720, h: 1280, fps: 24, k: 1600, maxK: 2000, bufK: 3200 };
+const HD = process.argv.includes('--hd');
+const OUT = path.join(ROOT, HD ? 'media-hd' : 'media');
+const LIMIT = HD ? Infinity : 24 * 1000 * 1000;   // bytes; Pages caps files at 25 MiB (R2 has no such cap)
+const AUDIO_K = HD ? 160 : 128;
+const V = HD ? { w: 1080, h: 1920, fps: 24, k: 5000, maxK: 6500, bufK: 10000 }
+             : { w: 720, h: 1280, fps: 24, k: 1600, maxK: 2000, bufK: 3200 };
 const NULL = process.platform === 'win32' ? 'NUL' : '/dev/null';
 
 const args = process.argv.slice(2);
@@ -55,13 +61,13 @@ function jobs() {
   if (fs.existsSync(ORIG)) {
     for (const f of fs.readdirSync(ORIG)) {
       const m = /^Episode_(\d+)\.mp4$/i.exec(f);
-      if (m) list.push({ name: `ep${m[1].padStart(2, '0')}`, src: path.join(ORIG, f), out: path.join(ROOT, 'media', 'wichita-lineman', `ep${m[1].padStart(2, '0')}.mp4`) });
+      if (m) list.push({ name: `ep${m[1].padStart(2, '0')}`, src: path.join(ORIG, f), out: path.join(OUT, 'wichita-lineman', `ep${m[1].padStart(2, '0')}.mp4`) });
     }
   }
   list.sort((a, b) => a.name.localeCompare(b.name));
   const trailer = path.join(ORIG, 'trailer.mp4');
   // the trailer keeps its own frame rate (30 fps): converting it to 24 makes its motion judder
-  if (fs.existsSync(trailer)) list.push({ name: 'trailer', src: trailer, out: path.join(ROOT, 'media', 'trailer', 'trailer.mp4'), fps: 30 });
+  if (fs.existsSync(trailer)) list.push({ name: 'trailer', src: trailer, out: path.join(OUT, 'trailer', 'trailer.mp4'), fps: 30 });
   else console.log('  note  media/originals/trailer.mp4 not found, trailer skipped');
   return ONLY.length ? list.filter(j => ONLY.includes(j.name)) : list;
 }

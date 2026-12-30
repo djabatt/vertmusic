@@ -10,6 +10,11 @@
  *                referenced by series.json are then copied into dist/media/.
  *                Later: e.g. https://media.verticalmusic.ai (R2), and nothing is copied.
  *                A video "ep01.mp4" in series/sunny resolves to  <MEDIA_BASE>/sunny/ep01.mp4
+ *   MEDIA_SOURCE r2 (default) | pages. r2: the videos are full-HD encodes in media-hd/ (npm run encode:hd),
+ *                uploaded to the R2 bucket vertical-music-media (npm run upload:media) and served at the
+ *                same /media/... URLs by functions/media/[[path]].js; ?v= hashes come from media-hd/ and
+ *                dist/ gets NO videos. pages: the 720p encodes in media/ are copied into dist/media/ and
+ *                served from Pages (the old setup; MEDIA_SOURCE=pages npm run deploy to switch back).
  *   SITE_URL     absolute site address for the link-preview tags (og:image must be absolute).
  *                Default https://vertical-music-watch.pages.dev ; at launch https://watch.verticalmusic.ai
  *
@@ -34,6 +39,14 @@ const OUT_JSON = path.join(ROOT, 'series.json');
 const DIST = path.join(ROOT, 'dist');
 const MEDIA_BASE = (process.env.MEDIA_BASE || 'media').replace(/\/+$/, '');
 const MEDIA_IS_URL = /^https?:\/\//i.test(MEDIA_BASE);
+const MEDIA_SOURCE = (process.env.MEDIA_SOURCE || 'r2').toLowerCase();
+if (!['r2', 'pages'].includes(MEDIA_SOURCE)) { console.error(`MEDIA_SOURCE must be r2 or pages, not "${MEDIA_SOURCE}"`); process.exit(1); }
+const R2 = MEDIA_SOURCE === 'r2' && !MEDIA_IS_URL;
+const HD_DIR = 'media-hd';
+/* where the local copy of a video is (for durations and ?v= hashes): media-hd/ for R2 (media/ in local dev
+   when there are no HD encodes yet), else MEDIA_BASE */
+const LOCAL_MEDIA = R2 && (fs.existsSync(path.join(ROOT, HD_DIR)) || process.argv.includes('--dist')) ? HD_DIR : MEDIA_BASE;
+const localOf = url => (!MEDIA_IS_URL && url.startsWith(MEDIA_BASE + '/') ? LOCAL_MEDIA + url.slice(MEDIA_BASE.length) : url);
 const WANT_DIST = process.argv.includes('--dist');
 const SITE_URL = (process.env.SITE_URL || 'https://vertical-music-watch.pages.dev').replace(/\/+$/, '');
 const MAX_FILE = 25e6;   // bytes; Cloudflare Pages refuses files over 25 MiB, keep a margin
@@ -93,7 +106,7 @@ function mediaUrl(slug, rel, where, field) {
   const url = `${MEDIA_BASE}/${slug}/${clean}`;
   let local = null;
   if (!MEDIA_IS_URL) {
-    local = path.join(ROOT, MEDIA_BASE, slug, clean);
+    local = path.join(ROOT, LOCAL_MEDIA, slug, clean);
     if (!fs.existsSync(local)) { warn(where, `video not found locally: ${posix(path.relative(ROOT, local))}`); local = null; }
   }
   return { url, local };
@@ -189,10 +202,10 @@ function readSeries(folder) {
     else {
       const clean = posix(fm.trailer).replace(/^\/+/, '');
       const url = isUrl(clean) ? clean : `${MEDIA_BASE}/trailer/${clean}`;
-      const missing = !isUrl(clean) && !MEDIA_IS_URL && !fs.existsSync(path.join(ROOT, MEDIA_BASE, 'trailer', clean));
-      if (missing) warn(where, `trailer not found at ${MEDIA_BASE}/trailer/${clean} (run: npm run encode); no "Watch Trailer" button`);
+      const missing = !isUrl(clean) && !MEDIA_IS_URL && !fs.existsSync(path.join(ROOT, LOCAL_MEDIA, 'trailer', clean));
+      if (missing) warn(where, `trailer not found at ${LOCAL_MEDIA}/trailer/${clean} (run: npm run encode${R2 ? ':hd' : ''}); no "Watch Trailer" button`);
       else {
-        const local = isUrl(clean) || MEDIA_IS_URL ? null : path.join(ROOT, MEDIA_BASE, 'trailer', clean);
+        const local = isUrl(clean) || MEDIA_IS_URL ? null : path.join(ROOT, LOCAL_MEDIA, 'trailer', clean);
         trailer = { video: url, start: fm.trailerStart || 0, duration: local ? probeDuration(local) : null,
           homeLoopEnd: Number.isFinite(fm.homeLoopEnd) ? fm.homeLoopEnd : null };
       }
@@ -243,7 +256,7 @@ function fileHash(abs) {
 /* A site-relative URL to a local file gets ?v=<hash>; absolute URLs and missing files are left alone. */
 function ver(url) {
   if (!url || isUrl(url) || url.includes('?')) return url;
-  const abs = path.join(ROOT, ...url.split('/'));
+  const abs = path.join(ROOT, ...localOf(url).split('/'));   // videos: hashed from the file that is served (HD for R2)
   return fs.existsSync(abs) ? `${url}?v=${fileHash(abs)}` : url;
 }
 function versionSeries(s) {
@@ -326,7 +339,7 @@ if (errors.length) {
 }
 
 for (const s of series) versionSeries(s);
-const data = { mediaBase: MEDIA_BASE, featured, series };
+const data = { mediaBase: MEDIA_BASE, mediaSource: R2 ? 'r2' : MEDIA_IS_URL ? 'url' : 'pages', featured, series };
 fs.writeFileSync(OUT_JSON, JSON.stringify(data, null, 2) + '\n');
 console.log(`series.json: ${live.length} live, ${series.length - live.length} draft, featured "${featured}", ` +
   `${series.reduce((a, s) => a + s.episodes.length, 0)} episodes, media from "${MEDIA_BASE}"` +
@@ -372,9 +385,18 @@ if (WANT_DIST) {
     if (/\.(jpe?g|png|webp|svg|avif|gif)$/i.test(rel)) toDist(rel);
   }
 
-  /* media/: exactly the videos series.json points at (never media/originals) */
+  /* media/: exactly the videos series.json points at (never media/originals). With R2 none are copied:
+     they must exist in media-hd/ (their hash is in the URLs) and be uploaded with npm run upload:media. */
   let videos = 0;
-  if (!MEDIA_IS_URL) {
+  if (R2) {
+    for (const s of series) for (const u of [...s.episodes.map(e => e.video), s.trailer && s.trailer.video]) {
+      if (!u || isUrl(u)) continue;
+      const rel = localOf(u.split('?')[0]);
+      if (!fs.existsSync(path.join(ROOT, ...rel.split('/')))) err(rel, 'HD video not found (run: npm run encode:hd), or build with MEDIA_SOURCE=pages');
+      else if (!/\?v=/.test(u)) err(u, 'video URL has no ?v= hash');
+      else videos++;
+    }
+  } else if (!MEDIA_IS_URL) {
     const urls = new Set();
     for (const s of series) {
       for (const e of s.episodes) urls.add(e.video);
@@ -414,5 +436,5 @@ if (WANT_DIST) {
   }
   const largest = files.reduce((a, f) => Math.max(a, fs.statSync(f).size), 0);
   console.log(`dist/ ready: ${files.length} files, ${(total / 1e6).toFixed(1)} MB` +
-    ` (${videos} videos from ${MEDIA_IS_URL ? MEDIA_BASE : 'media/'}; largest file ${(largest / 1e6).toFixed(1)} MB; assets ?v=${assetsV}; previews for ${SITE_URL})`);
+    ` (${R2 ? `${videos} videos on R2 from ${HD_DIR}/, none in dist` : `${videos} videos from ${MEDIA_IS_URL ? MEDIA_BASE : 'media/'}`}; largest file ${(largest / 1e6).toFixed(1)} MB; assets ?v=${assetsV}; previews for ${SITE_URL})`);
 }

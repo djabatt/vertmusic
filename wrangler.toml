@@ -1,0 +1,11 @@
+# Cloudflare Pages project config, read by `wrangler pages deploy` (npm run deploy) and `wrangler pages dev`.
+# With this file the bindings below are the source of truth for the project (not the dashboard).
+name = "vertical-music-watch"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+# Full-HD videos: functions/media/[[path]].js serves /media/* from this bucket (falls back to
+# the static file in dist/media/ when an object is missing). Upload with: npm run upload:media
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "vertical-music-media"

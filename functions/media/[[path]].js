@@ -1,6 +1,11 @@
 /*
  * /media/*  — byte-range video serving (Cloudflare Pages Function).
  *
+ * 1. R2 first: the bucket vertical-music-media is bound as env.MEDIA (wrangler.toml), with the
+ *    full-HD encodes at the same paths (/media/wichita-lineman/ep01.mp4 -> key wichita-lineman/ep01.mp4).
+ *    R2 reads ranges natively, so a range costs one head() (size, ETag) + one ranged get().
+ * 2. Not in R2 (or no binding): the old path below, the static file from the Pages asset store.
+ *
  * Pages serves static files with "200 + full body" even when the browser asks for a byte range,
  * and iPhone Safari will only play <video> from a server that answers Range requests with 206.
  * This function fetches the static file from the Pages asset store (env.ASSETS, the Range header
@@ -48,6 +53,12 @@ export async function onRequest({ request, env }) {
   const url = new URL(request.url);
   const ext = (url.pathname.split('.').pop() || '').toLowerCase();
   const range = request.headers.get('Range');
+
+  if (env.MEDIA) {
+    const key = decodeURIComponent(url.pathname.replace(/^\/media\//, ''));
+    const obj = key && !key.includes('..') ? await env.MEDIA.head(key) : null;
+    if (obj) return fromR2(request, env.MEDIA, key, obj, url, ext);
+  }
 
   // Internal fetch: always a plain GET with no Range and no compression. Conditional headers are
   // only forwarded when there is no Range (then a 304 from the asset store is passed through).
@@ -102,6 +113,44 @@ export async function onRequest({ request, env }) {
   if (method === 'HEAD') { cancel(asset); return new Response(null, { status: 206, headers }); }
   if (start === 0 && end === total - 1) return new Response(asset.body.pipeThrough(new FixedLengthStream(length)), { status: 206, headers });
   return new Response(slice(asset.body, start, end, total, length), { status: 206, headers });
+}
+
+/* Serve an R2 object: 200 / 206 / 416 / 304, HEAD, If-Range, Content-Length from the object size. */
+async function fromR2(request, bucket, key, obj, url, ext) {
+  const method = request.method, total = obj.size;
+  const headers = new Headers(HEADERS);
+  headers.set('Content-Type', (obj.httpMetadata && obj.httpMetadata.contentType) || TYPES[ext] || 'application/octet-stream');
+  headers.set('ETag', obj.httpEtag);
+  headers.set('Last-Modified', obj.uploaded.toUTCString());
+  // ?v=<hash> URLs never change; a bare URL may point at a re-uploaded file, so it revalidates
+  if (!url.searchParams.has('v')) headers.set('Cache-Control', 'no-cache');
+  headers.set('X-Media-Source', 'r2');
+
+  const range = request.headers.get('Range');
+  const inm = request.headers.get('If-None-Match');
+  if (!range && inm && inm.split(',').some(t => t.trim().replace(/^W\//, '') === obj.httpEtag)) return new Response(null, { status: 304, headers });
+
+  const full = async () => {
+    headers.set('Content-Length', String(total));
+    if (method === 'HEAD') return new Response(null, { status: 200, headers });
+    const body = await bucket.get(key);
+    return new Response(body.body, { status: 200, headers });
+  };
+  if (!range || !ifRangeMatches(request.headers.get('If-Range'), headers)) return full();
+  const r = parseRange(range, total);
+  if (r === 'multi') return full();
+  if (!r) {
+    headers.set('Content-Range', `bytes */${total}`);
+    headers.set('Content-Length', '0');
+    headers.set('Cache-Control', 'no-store');
+    return new Response(null, { status: 416, headers });
+  }
+  const [start, end] = r, length = end - start + 1;
+  headers.set('Content-Range', `bytes ${start}-${end}/${total}`);
+  headers.set('Content-Length', String(length));
+  if (method === 'HEAD') return new Response(null, { status: 206, headers });
+  const part = await bucket.get(key, { range: { offset: start, length } });
+  return new Response(part.body, { status: 206, headers });
 }
 
 /* "bytes=a-b" | "bytes=a-" | "bytes=-n"  ->  [start, end] (inclusive), null if invalid or

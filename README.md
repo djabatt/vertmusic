@@ -71,8 +71,10 @@ Always check swipe and sound on a real iPhone.
    The series description goes here, below the closing line. Blank lines start new paragraphs.
    ```
 
-3. Put the master files in `media/originals/` and run `npm run encode` (web encodes into
-   `media/<slug>/` and `media/trailer/`; the originals are only read).
+3. Put the master files in `media/originals/` (they are only read) and run **`npm run media:hd`**:
+   it makes the full-HD encodes in `media-hd/` and uploads new or changed ones to R2 (see Videos
+   below). `npm run encode` makes the 720p fallback in `media/` (only needed for `MEDIA_SOURCE=pages`
+   and for `npm run dev`).
 4. Run `npm run cover` to make `cover.jpg` and `og.jpg` from `coverFrame`, the episode thumbnails
    `thumbs/epNN.jpg`. This needs
    [ffmpeg](https://ffmpeg.org/) installed.
@@ -90,7 +92,10 @@ Episode videos should contain no burned-in titles; all text comes from `series.m
 | `npm run data` | Build and validate `series.json` only |
 | `npm run cover` (alias `npm run thumbs`) | Make `cover.jpg`, `og.jpg` and the episode thumbnails with ffmpeg (`node tools/thumbs.js --force` remakes them) |
 | `npm run build` | Build `series.json` and assemble the deployable `dist/` folder (prints file count and size) |
-| `npm run encode` | Web encodes from `media/originals/` (only read) into `media/<slug>/` and `media/trailer/` (720×1280 H.264, < 24 MB each; `--force` redoes all) |
+| `npm run media:hd` | **Re-encode and re-upload the videos in one go**: `encode:hd` then `upload:media` |
+| `npm run encode:hd` | Full-HD encodes from `media/originals/` (only read) into `media-hd/<slug>/` and `media-hd/trailer/` (1080×1920 H.264 High, 2-pass 5 Mb/s, AAC 160k, faststart; trailer stays 30 fps; `--force` redoes all) |
+| `npm run upload:media` | Upload new or changed files in `media-hd/` to the R2 bucket `vertical-music-media` as `video/mp4` (`--force` all, `--local` into the local copy for `wrangler pages dev`) |
+| `npm run encode` | 720p encodes into `media/` (720×1280, < 24 MB each), for Pages hosting (`MEDIA_SOURCE=pages`) and local dev |
 | `npm run serve:dist` | Serve `dist/` at port 3001, to check the production build locally |
 | `npm run deploy` | Build `dist/` and upload it as production (`--branch main`) → https://vertical-music-watch.pages.dev. The only deploy. |
 
@@ -103,12 +108,21 @@ Episode videos should contain no burned-in titles; all text comes from `series.m
    `tools/deploy.js` runs it, and works on Windows too. There is one site, production: the
    demo-1 / demo-2 preview deployments were removed after the client approved demo 1 (30 Dec).
 
-What goes into `dist/`: the pages, `series.json`, `_headers`, `manifest.webmanifest`, `assets/`,
-the images in `series/` (cover, link-preview image, thumbnails) and the encoded videos that
-`series.json` points at (`media/<slug>/`, `media/trailer/`). Never `media/originals`, `series.md`,
+What goes into `dist/`: the pages, `series.json`, `_headers`, `manifest.webmanifest`, `assets/` and
+the images in `series/` (cover, logo, link-preview image, thumbnails). With R2 (the default) no videos;
+with `MEDIA_SOURCE=pages` also the 720p videos `series.json` points at. Never `media/originals`, `series.md`,
 `CLAUDE.md`, PDFs or the prototype. The build fails if any file is 25 MB or more (Pages limit).
 
-Videos (`functions/media/[[path]].js`): Pages answers Range requests on static files with
+Videos come from **R2**: the bucket `vertical-music-media` (keys `wichita-lineman/epNN.mp4`,
+`trailer/trailer.mp4`) is bound to the Pages project as `MEDIA` in `wrangler.toml`, and
+`functions/media/[[path]].js` serves `/media/<key>` from it: 206 with Content-Range for ranges,
+416, HEAD, If-Range, ETag / 304, Content-Length from the object size, long immutable cache on
+`?v=` URLs. The `?v=` hashes in `series.json` come from the files in `media-hd/`, so after
+`npm run media:hd` always `npm run deploy`. An object missing from R2 falls back to the static file
+(if one is in `dist/`). To go back to Pages-hosted 720p: `MEDIA_SOURCE=pages npm run deploy`
+(PowerShell: `$env:MEDIA_SOURCE='pages'; npm run deploy`).
+
+Pages-hosted fallback: Pages answers Range requests on static files with
 200 + the whole file, and iPhone Safari only plays video from a server that returns 206. A Pages
 Function on `/media/*` serves the byte ranges itself (206 / 416 / HEAD / If-Range), taking file
 sizes from `functions/media-sizes.json`, which the build writes (generated, gitignored; so always
@@ -122,6 +136,7 @@ are cached for a year as immutable, which is safe because the build adds `?v=<co
 every URL that points at them.
 
 Env vars for the build:
+- `MEDIA_SOURCE`: `r2` (default: HD from R2, no videos in `dist/`) or `pages` (720p from `media/` copied into `dist/`).
 - `MEDIA_BASE`: default `media` (videos are copied into `dist/`). Set it to the video bucket URL
   (e.g. `https://media.verticalmusic.ai`) to serve videos from R2 instead; nothing is copied then.
 - `SITE_URL`: absolute address used in the link-preview tags. Default
@@ -159,8 +174,10 @@ tools/
   build.js     series/*/series.md -> series.json (+ dist/)
   thumbs.js    series cover, link-preview image (og.jpg), episode + trailer thumbnails with ffmpeg
   deploy.js    build + wrangler upload to production (branch main)
-  encode.js    web encodes of the originals
+  encode.js    web encodes of the originals (720p into media/, --hd 1080p into media-hd/)
+  upload-media.js  media-hd/ -> R2 bucket vertical-music-media
 _headers               Cloudflare Pages headers (cache, noindex)
-functions/media/       Pages Function: byte-range video serving for /media/*
+functions/media/       Pages Function: /media/* from R2 (byte ranges), static fallback
+wrangler.toml          Pages project config: output dist/, R2 binding MEDIA
 manifest.webmanifest   web-app manifest (icons in assets/img/)
 ```
