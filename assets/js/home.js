@@ -2,8 +2,9 @@
      buttons  one screen: the trailer muted on loop at the top, the series title, "Watch Trailer",
               "Watch All N Episodes" and a small "Episodes" link
      cards    the prototype's home (prototype-reference.html): a featured 9:16 area playing the trailer
-              muted on loop ("Now playing", title, mute button, progress line; tap = the episodes
-              page), a "Series" rail of 2:3 cards (the series: EP 01; the trailer), a footer.
+              muted on loop ("Now playing", title, mute button, progress line; tap = EP 01, then swipe
+              through the series), a "Series" rail of 2:3 cards (the series: its episodes page; the
+              trailer: plays it), a footer.
    The series cover is the trailer's poster and the fallback (no trailer, a video error, reduced motion). */
 import { S } from './state.js';
 import { featured, layout, comingSoon } from './data.js';
@@ -109,11 +110,11 @@ function renderCards() {
   $('pH1').textContent = F.title;
   $('featTitle').textContent = F.title;
   $('featSub').textContent = [`${n} episode${n === 1 ? '' : 's'}`, F.genre].filter(Boolean).join(' · ');
-  $('featWho').setAttribute('aria-label', `Open the ${F.title} series page`);
+  $('featWho').setAttribute('aria-label', `Play ${F.title} from episode 1`);
   renderMute();
-  const list = [card({ act: 'all', img: F.cover, pill: `${n} episode${n === 1 ? '' : 's'}`, name: F.title, sub: F.genre || '',
-    label: `Play ${F.title} from episode 1` })];
-  if (F.trailer) list.push(card({ act: 'trailer', img: F.trailer.thumb || F.cover, pill: F.trailer.duration ? fmt(F.trailer.duration) : 'Trailer',
+  const list = [card({ act: 'series', img: F.cover, pill: `${n} episode${n === 1 ? '' : 's'}`, name: F.title, sub: F.genre || '',
+    label: `Open the ${F.title} episodes page` })];
+  if (F.trailer) list.push(card({ act: 'trailer', img: F.cover, pill: F.trailer.duration ? fmt(F.trailer.duration) : 'Trailer',
     name: 'Trailer', sub: 'Watch the trailer', label: 'Watch the trailer' }));
   if (comingSoon()) list.push(`<div class="card soon"><span class="th"><span class="tag">${SOON_ICON}<b>COMING SOON</b><span>New series in production</span></span></span>` +
     `<span class="nm">More from Vertical Music</span><span class="sub">Stay tuned</span></div>`);
@@ -162,9 +163,9 @@ export function init(callbacks) {
   $('homeAll').addEventListener('click', all);
   $('homeList').addEventListener('click', list);
   /* cards layout */
-  $('featHit').addEventListener('click', list);
-  $('featHit').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); list(); } });
-  $('featWho').addEventListener('click', list);
+  $('featHit').addEventListener('click', all);         // the featured trailer and its title: EP 01, then swipe on
+  $('featHit').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); all(); } });
+  $('featWho').addEventListener('click', all);
   $('featMute').addEventListener('click', () => {
     cb.onSound && cb.onSound(!S.muted);
     renderMute();
@@ -173,7 +174,7 @@ export function init(callbacks) {
   });
   $('rail').addEventListener('click', e => {
     const c = e.target.closest('.card[data-act]');
-    if (c) (c.dataset.act === 'trailer' ? trailer : all)();
+    if (c) (c.dataset.act === 'trailer' ? trailer : list)();
   });
   const step = d => $('rail').scrollBy({ left: d * $('rail').clientWidth * 0.8, behavior: 'smooth' });
   $('railPrev').addEventListener('click', () => step(-1));

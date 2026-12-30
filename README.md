@@ -30,8 +30,8 @@ Always check swipe and sound on a real iPhone.
     sound) and **Watch All 10 Episodes** (EP 01), and a small **Episodes** link.
   - `cards` (demo 2): the prototype's home (`prototype-reference.html`), rule for rule. A featured
     9:16 area playing the trailer muted on loop ("Now playing", the title, "10 episodes · Drama", the
-    mute button, a progress line; tap it = the episodes page), a **Series** rail of 2:3 cards
-    (**Wichita Lineman**: EP 01 and swipe on; **Trailer · 1:00**: the trailer with sound) and a
+    mute button, a progress line; tap it = EP 01 and swipe on), a **Series** rail of 2:3 cards
+    (**Wichita Lineman**: the episodes page; **Trailer · 1:00**: the trailer with sound) and a
     footer. `SHOW_COMING_SOON=true` adds the generic Coming Soon card at the end of the rail (off by default).
 - **Player:** swipe up for the next episode, down for the previous one. A one-time "Swipe up for next
   episode" hint is the only instruction. After EP 10 the trailer plays; when the trailer ends the
