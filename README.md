@@ -28,8 +28,11 @@ Always check swipe and sound on a real iPhone.
   Two layouts, picked at build time with `HOME_LAYOUT`:
   - `buttons` (default, demo 1): the title, two big buttons **Watch Trailer** (full screen, with
     sound) and **Watch All 10 Episodes** (EP 01), and a small **Episodes** link.
-  - `cards` (demo 2): a hero with the title (tap it = the episodes page), then two 2:3 cards,
-    **Watch Trailer · 1:00** (the trailer's first frame) and **Watch All 10 Episodes · 16 min** (the cover).
+  - `cards` (demo 2): the prototype's home (`prototype-reference.html`), rule for rule. A featured
+    9:16 area playing the trailer muted on loop ("Now playing", the title, "10 episodes · Drama", the
+    mute button, a progress line; tap it = the episodes page), a **Series** rail of 2:3 cards
+    (**Wichita Lineman**: EP 01 and swipe on; **Trailer · 1:00**: the trailer with sound) and a
+    footer. `SHOW_COMING_SOON=true` adds the generic Coming Soon card at the end of the rail (off by default).
 - **Player:** swipe up for the next episode, down for the previous one. A one-time "Swipe up for next
   episode" hint is the only instruction. After EP 10 the trailer plays; when the trailer ends the
   viewer is back home. From the trailer, swipe up goes to EP 01.
@@ -52,6 +55,7 @@ Always check swipe and sound on a real iPhone.
    featured: true                   # exactly one live series is featured on the home page
    credit: Commissioned by Primary Wave   # optional, on the episodes page
    trailer: trailer.mp4             # optional: <MEDIA_BASE>/trailer/trailer.mp4
+   trailerThumbAt: 40               # optional: trailer card image frame (default: first visible frame)
    homeBackground: trailer          # trailer (muted loop on the home page) | cover
    coverFrame: { episode: 8, time: 70 }   # the frame npm run cover turns into cover.jpg + og.jpg
    ogFocus: 0.2                     # where the 1200x630 link-preview crop sits (0 top, 1 bottom)

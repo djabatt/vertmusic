@@ -119,7 +119,8 @@ async function boot() {
   home.init({
     onOpenSeries: nav.openSeriesFromHome,
     onPlaySeries: nav.playSeries,
-    onPlayTrailer: nav.playTrailer
+    onPlayTrailer: nav.playTrailer,
+    onSound: m => { S.muted = m; player.setMuted(m); }     // cards layout: the featured mute button
   });
   player.init({
     onEpisode: nav.episodeChanged,

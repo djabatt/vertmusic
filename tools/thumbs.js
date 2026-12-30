@@ -4,7 +4,8 @@
  *   series/<slug>/thumbs/epNN.jpg     episode thumbnail for the episode list, 360 px wide: the first
  *                                     visible (non-black) frame of the web encode, or "thumbAt:" seconds
  *                                     from series.md (to skip a logo intro or a title card)
- *   series/<slug>/thumbs/trailer.jpg  the trailer's first visible frame, 720 px wide (home "cards" layout)
+ *   series/<slug>/thumbs/trailer.jpg  the trailer card image (home "cards" layout), 720 px wide: the frame at
+ *                                     "trailerThumbAt:" seconds, else the trailer's first visible frame
  *   series/<slug>/cover.jpg  the frame named by series.md "coverFrame: { episode, time }", 720 px wide
  *   series/<slug>/og.jpg     a 1200x630 crop of the same frame for link previews (Open Graph / Twitter).
  *                            "ogFocus" in series.md (0 = top, 1 = bottom, default 0.5) moves the crop.
@@ -93,7 +94,7 @@ for (const s of series) {
   if (s.trailer) {
     const input = exists(localOrUrl(s.trailer.video)) ? localOrUrl(s.trailer.video) : null;
     job(path.join(thumbs, 'trailer.jpg'), `${TRAILER_WIDTH} px, trailer`, input, {
-      time: () => firstVisible(input), grab: (o, t) => grab(input, t, TRAILER_WIDTH, o) });
+      time: () => (s.trailer.thumbAt != null ? s.trailer.thumbAt : firstVisible(input)), grab: (o, t) => grab(input, t, TRAILER_WIDTH, o) });
   }
 
   if (!s.coverFrame) { console.warn(`  skip  ${s.slug}: no "coverFrame" in series.md`); continue; }
