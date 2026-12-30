@@ -10,10 +10,6 @@
  *                referenced by series.json are then copied into dist/media/.
  *                Later: e.g. https://media.verticalmusic.ai (R2), and nothing is copied.
  *                A video "ep01.mp4" in series/sunny resolves to  <MEDIA_BASE>/sunny/ep01.mp4
- *   HOME_LAYOUT  home page layout, "buttons" (default: two big buttons) or "cards" (hero + two cards).
- *                Also --layout=cards. Written into series.json as "layout".
- *   SHOW_COMING_SOON  true | false (default false): the generic "Coming Soon" card at the end of the
- *                "cards" layout rail. Written into series.json as "comingSoon".
  *   SITE_URL     absolute site address for the link-preview tags (og:image must be absolute).
  *                Default https://vertical-music-watch.pages.dev ; at launch https://watch.verticalmusic.ai
  *
@@ -40,14 +36,10 @@ const MEDIA_BASE = (process.env.MEDIA_BASE || 'media').replace(/\/+$/, '');
 const MEDIA_IS_URL = /^https?:\/\//i.test(MEDIA_BASE);
 const WANT_DIST = process.argv.includes('--dist');
 const SITE_URL = (process.env.SITE_URL || 'https://vertical-music-watch.pages.dev').replace(/\/+$/, '');
-const LAYOUTS = ['buttons', 'cards'];
-const layoutArg = process.argv.find(a => a.startsWith('--layout='));
-const HOME_LAYOUT = (layoutArg ? layoutArg.slice(9) : process.env.HOME_LAYOUT || 'buttons').trim().toLowerCase();
-const SHOW_COMING_SOON = /^(1|true|yes)$/i.test(process.env.SHOW_COMING_SOON || '');
 const MAX_FILE = 25e6;   // bytes; Cloudflare Pages refuses files over 25 MiB, keep a margin
 
 const SERIES_KEYS = ['title', 'slug', 'artist', 'genre', 'accent', 'order', 'status', 'featured',
-  'trailer', 'trailerStart', 'trailerThumbAt', 'homeLoopEnd', 'homeBackground', 'logo', 'cover', 'coverFrame', 'cardFrame', 'ogFocus', 'credit', 'label', 'episodes'];
+  'trailer', 'trailerStart', 'homeLoopEnd', 'homeBackground', 'logo', 'cover', 'coverFrame', 'ogFocus', 'credit', 'label', 'episodes'];
 const EPISODE_KEYS = ['title', 'video', 'thumb', 'thumbAt', 'duration', 'description'];
 const STATUSES = ['live', 'draft'];          // draft = not shown anywhere
 const BACKGROUNDS = ['cover', 'trailer'];    // home background
@@ -136,12 +128,9 @@ function readSeries(folder) {
   if (fm.homeBackground != null && !BACKGROUNDS.includes(fm.homeBackground)) err(where, `"homeBackground" must be one of: ${BACKGROUNDS.join(', ')}`);
   if (fm.coverFrame != null && !(fm.coverFrame && Number.isInteger(fm.coverFrame.episode) && Number.isFinite(fm.coverFrame.time)))
     err(where, '"coverFrame" must look like { episode: 9, time: 12.5 }');
-  if (fm.cardFrame != null && !(fm.cardFrame && Number.isInteger(fm.cardFrame.episode) && Number.isFinite(fm.cardFrame.time)))
-    err(where, '"cardFrame" must look like { episode: 1, time: 38 }');
   if (fm.ogFocus != null && !(Number.isFinite(fm.ogFocus) && fm.ogFocus >= 0 && fm.ogFocus <= 1)) err(where, '"ogFocus" must be a number from 0 (top) to 1 (bottom)');
   for (const k of ['credit', 'label']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
   if (fm.homeLoopEnd != null && !(Number.isFinite(fm.homeLoopEnd) && fm.homeLoopEnd > 0)) err(where, '"homeLoopEnd" must be a number of seconds');
-  if (fm.trailerThumbAt != null && !(Number.isFinite(fm.trailerThumbAt) && fm.trailerThumbAt >= 0)) err(where, '"trailerThumbAt" must be a number of seconds');
   if (fm.trailerStart != null && !(Number.isFinite(fm.trailerStart) && fm.trailerStart >= 0)) err(where, '"trailerStart" must be a number of seconds');
   for (const k of ['artist', 'genre']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
 
@@ -182,7 +171,6 @@ function readSeries(folder) {
 
   const logo = seriesAsset(slug, fm.logo, where, 'logo', true);
   const og = fs.existsSync(path.join(SERIES_DIR, slug, 'og.jpg')) ? `series/${slug}/og.jpg` : null;
-  const card = fs.existsSync(path.join(SERIES_DIR, slug, 'card.jpg')) ? `series/${slug}/card.jpg` : null;   // rail card (cardFrame)
   let cover = fm.cover != null ? seriesAsset(slug, fm.cover, where, 'cover', true)
     : (fs.existsSync(path.join(SERIES_DIR, slug, 'cover.jpg')) ? `series/${slug}/cover.jpg` : null);
   if (!cover && status === 'live') warn(where, 'no cover image (add cover.jpg, or coverFrame + npm run cover)');
@@ -200,9 +188,7 @@ function readSeries(folder) {
       if (missing) warn(where, `trailer not found at ${MEDIA_BASE}/trailer/${clean} (run: npm run encode); no "Watch Trailer" button`);
       else {
         const local = isUrl(clean) || MEDIA_IS_URL ? null : path.join(ROOT, MEDIA_BASE, 'trailer', clean);
-        const thumb = fs.existsSync(path.join(SERIES_DIR, slug, 'thumbs', 'trailer.jpg')) ? `series/${slug}/thumbs/trailer.jpg` : null;
-        trailer = { video: url, start: fm.trailerStart || 0, duration: local ? probeDuration(local) : null, thumb,
-          thumbAt: Number.isFinite(fm.trailerThumbAt) ? fm.trailerThumbAt : null,
+        trailer = { video: url, start: fm.trailerStart || 0, duration: local ? probeDuration(local) : null,
           homeLoopEnd: Number.isFinite(fm.homeLoopEnd) ? fm.homeLoopEnd : null };
       }
     }
@@ -213,8 +199,8 @@ function readSeries(folder) {
     slug, title: isStr(fm.title) ? fm.title.trim() : slug,
     artist: fm.artist || null, genre: fm.genre || null, accent: fm.accent || null,
     order: Number.isFinite(fm.order) ? fm.order : 999, status, featured: fm.featured === true,
-    label: fm.label || null, credit: fm.credit || null, coverFrame: fm.coverFrame || null, cardFrame: fm.cardFrame || null, ogFocus: fm.ogFocus ?? null,
-    logo, cover, og, card, description,
+    label: fm.label || null, credit: fm.credit || null, coverFrame: fm.coverFrame || null, ogFocus: fm.ogFocus ?? null,
+    logo, cover, og, description,
     totalDuration: durations.length && durations.every(d => d != null) ? durations.reduce((a, b) => a + b, 0) : null,
     trailer, homeBackground: fm.homeBackground || 'cover',
     episodes
@@ -256,8 +242,8 @@ function ver(url) {
   return fs.existsSync(abs) ? `${url}?v=${fileHash(abs)}` : url;
 }
 function versionSeries(s) {
-  for (const k of ['logo', 'cover', 'og', 'card']) s[k] = ver(s[k]);
-  if (s.trailer) { s.trailer.video = ver(s.trailer.video); s.trailer.thumb = ver(s.trailer.thumb); }
+  for (const k of ['logo', 'cover', 'og']) s[k] = ver(s[k]);
+  if (s.trailer) s.trailer.video = ver(s.trailer.video);
   for (const e of s.episodes) { e.video = ver(e.video); e.thumb = ver(e.thumb); }
 }
 
@@ -326,7 +312,6 @@ if (featuredList.length > 1) err('series/', `only one series can be featured, fo
 let featured = featuredList.length === 1 ? featuredList[0].slug : null;
 if (!featured && live.length) { featured = live[0].slug; warn('series/', `no series has "featured: true", using "${featured}"`); }
 if (!live.length) err('series/', 'no live series');
-if (!LAYOUTS.includes(HOME_LAYOUT)) err('HOME_LAYOUT', `"${HOME_LAYOUT}" must be one of: ${LAYOUTS.join(', ')}`);
 
 for (const w of warnings) console.warn(`  warn  ${w}`);
 if (errors.length) {
@@ -336,9 +321,9 @@ if (errors.length) {
 }
 
 for (const s of series) versionSeries(s);
-const data = { mediaBase: MEDIA_BASE, layout: HOME_LAYOUT, comingSoon: SHOW_COMING_SOON, featured, series };
+const data = { mediaBase: MEDIA_BASE, featured, series };
 fs.writeFileSync(OUT_JSON, JSON.stringify(data, null, 2) + '\n');
-console.log(`series.json: ${live.length} live, ${series.length - live.length} draft, featured "${featured}", layout "${HOME_LAYOUT}"${SHOW_COMING_SOON ? ' + Coming Soon card' : ''}, ` +
+console.log(`series.json: ${live.length} live, ${series.length - live.length} draft, featured "${featured}", ` +
   `${series.reduce((a, s) => a + s.episodes.length, 0)} episodes, media from "${MEDIA_BASE}"` +
   (warnings.length ? ` (${warnings.length} warning(s))` : ''));
 

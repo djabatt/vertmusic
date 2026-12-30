@@ -38,7 +38,7 @@
      One screen, no scrolling on phones: the series cover (or the trailer, muted, if series.md says
      "homeBackground: trailer") behind a dark gradient, the series title and two big buttons.
      The background is decoration only: tapping it does nothing. -->
-<main class="home" id="home" data-layout="buttons">
+<main class="home" id="home">
   <div class="amb" aria-hidden="true"><img id="homeAmb" alt=""></div>
   <div class="frame" id="homeFrame">
     <div class="bg" aria-hidden="true"><img id="homeCover" alt=""><video id="fv" muted loop playsinline autoplay preload="auto" tabindex="-1" hidden></video></div>
@@ -48,7 +48,6 @@
         <picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt="Vertical Music" width="640" height="265"></picture>
       </a>
     </header>
-    <!-- layout "buttons" (HOME_LAYOUT=buttons, default): title, two big buttons, Episodes link -->
     <div class="hbody" id="homeButtons">
       <!-- the home is the Vertical Music brand page (the trailer behind it is the brand trailer):
            the official logo + tagline, not the series title -->
@@ -62,37 +61,6 @@
       </div>
       <button class="hlink" id="homeList">Episodes</button>
     </div>
-  </div>
-  <!-- layout "cards" (HOME_LAYOUT=cards): the prototype's home (prototype-reference.html): featured
-       trailer, "Series" rail of 2:3 cards, footer. The page scrolls; the player and series page are the same. -->
-  <div class="phome" id="phome" hidden>
-    <header class="phero">
-      <h1 class="sr" id="pH1"></h1>
-      <div class="amb" aria-hidden="true"><img id="pAmb" alt=""></div>
-      <div class="ptop">
-        <a class="vm" href="https://www.verticalmusic.ai" aria-label="Vertical Music home"><picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt="Vertical Music" width="640" height="265"></picture></a>
-        <a class="site glass" href="https://www.verticalmusic.ai">verticalmusic.ai</a>
-      </div>
-      <div class="feat" id="feat">
-        <div class="vbox" id="pVbox"><img id="pCover" alt=""></div>
-        <div class="hit" id="featHit" role="button" tabindex="0" aria-label="Play from episode 1"></div>
-        <div class="shade" aria-hidden="true"></div>
-        <div class="bar">
-          <button class="who" id="featWho">
-            <span class="pill glass"><i></i>Now playing</span>
-            <span class="ftitle" id="featTitle"></span>
-            <small id="featSub"></small>
-          </button>
-          <button class="round glass" id="featMute" aria-label="Turn sound on"></button>
-        </div>
-        <div class="prog"><i id="featProg"></i></div>
-      </div>
-    </header>
-    <section class="sec" aria-label="Series">
-      <div class="sec-h"><h2>Series</h2><div class="nav"><button id="railPrev" aria-label="Previous"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="railNext" aria-label="Next"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
-      <div class="rail" id="rail"></div>
-    </section>
-    <footer class="foot"><span>Vertical Music. Every Song Tells a Story.</span><a href="https://www.verticalmusic.ai">verticalmusic.ai</a></footer>
   </div>
 </main>
 

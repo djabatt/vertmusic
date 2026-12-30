@@ -25,16 +25,10 @@ Always check swipe and sound on a real iPhone.
 - **Home:** one screen, no scrolling. The trailer plays muted on loop at the top
   (`homeBackground: trailer`; the cover is its poster and the fallback when there is no trailer, it
   fails to load, or the viewer prefers reduced motion) and fades into a dark page under the title.
-  Two layouts, picked at build time with `HOME_LAYOUT`:
-  - `buttons` (default, production and demo 1): the Vertical Music logo + "Every Song Tells a
-    Story.", two big buttons **Watch Trailer** (full screen, with sound) and **Watch Wichita Lineman ·
-    All 10 episodes** (EP 01), and a small **Episodes** link. The background loops before the
-    trailer's own end logo (`homeLoopEnd` in series.md).
-  - `cards` (demo 2): the prototype's home (`prototype-reference.html`), rule for rule. A featured
-    9:16 area playing the trailer muted on loop ("Now playing", the title, "10 episodes · Drama", the
-    mute button, a progress line; tap it = EP 01 and swipe on), a **Series** rail of 2:3 cards
-    (**Wichita Lineman**: the episodes page; **Trailer · 1:00**: the trailer with sound) and a
-    footer. `SHOW_COMING_SOON=true` adds the generic Coming Soon card at the end of the rail (off by default).
+  The Vertical Music logo + "Every Song Tells a Story." (the trailer is the brand trailer), two big
+  buttons **Watch Trailer** (full screen, with sound) and **Watch Wichita Lineman · All 10 episodes**
+  (EP 01), and a small **Episodes** link. The background loops before the trailer's own end logo
+  (`homeLoopEnd` in series.md).
 - **Player:** swipe up for the next episode, down for the previous one. A one-time "Swipe up for next
   episode" hint is the only instruction. After EP 10 the trailer plays; when the trailer ends the
   viewer is back home. From the trailer, swipe up goes to EP 01.
@@ -57,7 +51,7 @@ Always check swipe and sound on a real iPhone.
    featured: true                   # exactly one live series is featured on the home page
    credit: Commissioned by Primary Wave   # optional, on the episodes page
    trailer: trailer.mp4             # optional: <MEDIA_BASE>/trailer/trailer.mp4
-   trailerThumbAt: 40               # optional: trailer card image frame (default: first visible frame)
+   homeLoopEnd: 52.2                # optional: the home background loops before this second
    homeBackground: trailer          # trailer (muted loop on the home page) | cover
    coverFrame: { episode: 8, time: 70 }   # the frame npm run cover turns into cover.jpg + og.jpg
    ogFocus: 0.2                     # where the 1200x630 link-preview crop sits (0 top, 1 bottom)
@@ -76,7 +70,7 @@ Always check swipe and sound on a real iPhone.
 3. Put the master files in `media/originals/` and run `npm run encode` (web encodes into
    `media/<slug>/` and `media/trailer/`; the originals are only read).
 4. Run `npm run cover` to make `cover.jpg` and `og.jpg` from `coverFrame`, the episode thumbnails
-   `thumbs/epNN.jpg` and the trailer card image `thumbs/trailer.jpg`. This needs
+   `thumbs/epNN.jpg`. This needs
    [ffmpeg](https://ffmpeg.org/) installed.
 5. Run `npm run data` (or `npm run dev`) and fix anything it reports. Errors stop the build;
    warnings don't.
@@ -90,14 +84,11 @@ Episode videos should contain no burned-in titles; all text comes from `series.m
 |---|---|
 | `npm run dev` | Build `series.json` and serve the repo at port 3000 |
 | `npm run data` | Build and validate `series.json` only |
-| `npm run cover` (alias `npm run thumbs`) | Make `cover.jpg`, `og.jpg`, the episode thumbnails and the trailer card image with ffmpeg (`node tools/thumbs.js --force` remakes them) |
-| `npm run dev:cards` | Like `dev`, with the `cards` home layout |
+| `npm run cover` (alias `npm run thumbs`) | Make `cover.jpg`, `og.jpg` and the episode thumbnails with ffmpeg (`node tools/thumbs.js --force` remakes them) |
 | `npm run build` | Build `series.json` and assemble the deployable `dist/` folder (prints file count and size) |
 | `npm run encode` | Web encodes from `media/originals/` (only read) into `media/<slug>/` and `media/trailer/` (720×1280 H.264, < 24 MB each; `--force` redoes all) |
 | `npm run serve:dist` | Serve `dist/` at port 3001, to check the production build locally |
-| `npm run deploy` | Build `dist/` (layout `buttons`) and upload it as production (`--branch main`) |
-| `npm run deploy:demo1` | Layout `buttons`, Pages branch `demo-1` → https://demo-1.vertical-music-watch.pages.dev |
-| `npm run deploy:demo2` | Layout `cards`, Pages branch `demo-2` → https://demo-2.vertical-music-watch.pages.dev |
+| `npm run deploy` | Build `dist/` and upload it as production (`--branch main`) → https://vertical-music-watch.pages.dev. The only deploy. |
 
 ## Deploy (Cloudflare Pages, direct upload)
 
@@ -105,9 +96,8 @@ Episode videos should contain no burned-in titles; all text comes from `series.m
 2. `npm run deploy`. It builds `dist/` and uploads it to the Pages project `vertical-music-watch`.
    `--branch main` makes it the production deploy (our git branch is `dev`; without it Cloudflare
    makes a preview deploy).
-3. The two demo links: `npm run deploy:demo1` and `npm run deploy:demo2` (`tools/deploy.js`, works on
-   Windows). Each is a Pages preview deployment with a stable branch alias, and its own `SITE_URL`
-   for the link previews. The `/media/*` Function is uploaded with every deployment, previews included.
+   `tools/deploy.js` runs it, and works on Windows too. There is one site, production: the
+   demo-1 / demo-2 preview deployments were removed after the client approved demo 1 (30 Dec).
 
 What goes into `dist/`: the pages, `series.json`, `_headers`, `manifest.webmanifest`, `assets/`,
 the images in `series/` (cover, link-preview image, thumbnails) and the encoded videos that
@@ -153,7 +143,7 @@ assets/js/
   router.js    URL <-> screen, History API
   data.js      loads series.json
   state.js     shared state (sound, current series/episode)
-  home.js      home screen, layouts "buttons" and "cards" (trailer background, title, actions)
+  home.js      home screen (trailer background, logo + tagline, Watch Trailer / Watch Wichita Lineman)
   player.js    full-screen player (one <video> reused for every episode)
   gestures.js  swipe / tap / wheel for the player
   preload.js   preloads the next episode
@@ -163,7 +153,7 @@ assets/js/
 tools/
   build.js     series/*/series.md -> series.json (+ dist/)
   thumbs.js    series cover, link-preview image (og.jpg), episode + trailer thumbnails with ffmpeg
-  deploy.js    build + wrangler upload for main / demo-1 / demo-2
+  deploy.js    build + wrangler upload to production (branch main)
   encode.js    web encodes of the originals
 _headers               Cloudflare Pages headers (cache, noindex)
 functions/media/       Pages Function: byte-range video serving for /media/*
