@@ -9,7 +9,7 @@
  * Map:  media/originals/Episode_N.mp4  ->  media/wichita-lineman/epNN.mp4
  *       media/originals/trailer.mp4    ->  media/trailer/trailer.mp4      (skipped while missing)
  *
- * Settings: 720x1280 (crop-to-fill if the source isn't 9:16), H.264 High, 24 fps, yuv420p,
+ * Settings: 720x1280 (crop-to-fill if the source isn't 9:16), H.264 High, 24 fps (trailer: 30), yuv420p,
  * 2-pass 1600k (maxrate 2000k, bufsize 3200k), AAC 128k stereo, +faststart.
  * Every output must be under LIMIT (Cloudflare Pages caps files at 25 MiB); a file that comes out
  * too big is re-encoded at a bitrate computed from its duration.
@@ -60,7 +60,8 @@ function jobs() {
   }
   list.sort((a, b) => a.name.localeCompare(b.name));
   const trailer = path.join(ORIG, 'trailer.mp4');
-  if (fs.existsSync(trailer)) list.push({ name: 'trailer', src: trailer, out: path.join(ROOT, 'media', 'trailer', 'trailer.mp4') });
+  // the trailer keeps its own frame rate (30 fps): converting it to 24 makes its motion judder
+  if (fs.existsSync(trailer)) list.push({ name: 'trailer', src: trailer, out: path.join(ROOT, 'media', 'trailer', 'trailer.mp4'), fps: 30 });
   else console.log('  note  media/originals/trailer.mp4 not found, trailer skipped');
   return ONLY.length ? list.filter(j => ONLY.includes(j.name)) : list;
 }
@@ -75,7 +76,7 @@ function encode(job, src, videoK) {
   fs.mkdirSync(path.dirname(job.out), { recursive: true });
   const tmp = job.out.replace(/\.mp4$/i, '.part.mp4');
   const log = path.join(os.tmpdir(), `vm-encode-${job.name}-${process.pid}`);
-  const vf = `scale=${V.w}:${V.h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${V.w}:${V.h},fps=${V.fps},setsar=1`;
+  const vf = `scale=${V.w}:${V.h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${V.w}:${V.h},fps=${job.fps || V.fps},setsar=1`;
   const video = ['-map', '0:v:0', '-vf', vf, '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-pix_fmt', 'yuv420p',
     '-b:v', `${videoK}k`, '-maxrate', `${Math.round(videoK * V.maxK / V.k)}k`, '-bufsize', `${Math.round(videoK * V.bufK / V.k)}k`,
     '-passlogfile', log];
