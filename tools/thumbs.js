@@ -6,6 +6,8 @@
  *                                     from series.md (to skip a logo intro or a title card)
  *   series/<slug>/thumbs/trailer.jpg  the trailer card image (home "cards" layout), 720 px wide: the frame at
  *                                     "trailerThumbAt:" seconds, else the trailer's first visible frame
+ *   series/<slug>/card.jpg            the series card on the home rail ("cards" layout), 720 px wide: the
+ *                                     frame named by series.md "cardFrame: { episode, time }"
  *   series/<slug>/cover.jpg  the frame named by series.md "coverFrame: { episode, time }", 720 px wide
  *   series/<slug>/og.jpg     a 1200x630 crop of the same frame for link previews (Open Graph / Twitter).
  *                            "ogFocus" in series.md (0 = top, 1 = bottom, default 0.5) moves the crop.
@@ -97,6 +99,11 @@ for (const s of series) {
       time: () => (s.trailer.thumbAt != null ? s.trailer.thumbAt : firstVisible(input)), grab: (o, t) => grab(input, t, TRAILER_WIDTH, o) });
   }
 
+  if (s.cardFrame) {
+    const input = source(s, s.cardFrame.episode);
+    job(path.join(ROOT, 'series', s.slug, 'card.jpg'), `${TRAILER_WIDTH} px, ep ${s.cardFrame.episode}`, input, {
+      time: () => s.cardFrame.time, grab: (o, t) => grab(input, t, TRAILER_WIDTH, o) });
+  }
   if (!s.coverFrame) { console.warn(`  skip  ${s.slug}: no "coverFrame" in series.md`); continue; }
   const { episode, time } = s.coverFrame;
   const input = source(s, episode);

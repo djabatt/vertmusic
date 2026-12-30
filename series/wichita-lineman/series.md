@@ -10,9 +10,10 @@ status: live
 featured: true
 credit: Commissioned by Primary Wave
 trailer: trailer.mp4        # media/trailer/trailer.mp4: "Watch Trailer" on the home page, and plays after EP 10
-trailerThumbAt: 40          # thumbs/trailer.jpg frame (not shown at the moment: the trailer card uses the cover)
+trailerThumbAt: 40          # trailer card image (thumbs/trailer.jpg): the man on the road at sunset (the opening shows MTV and film posters)
 homeBackground: trailer     # cover | trailer (the trailer muted on loop behind the home screen)
 coverFrame: { episode: 8, time: 70 }   # cover.jpg + og.jpg = EP 08 at 70 s (Ray on the pole under the moon), npm run cover
+cardFrame: { episode: 1, time: 38 }    # series card image (card.jpg): EP 01, Ray with the cable in the wheat field
 ogFocus: 0.2                # link preview (og.jpg, 1200x630): where the crop sits, 0 = top, 1 = bottom
 # logo: logo.png            # the series logo from the opening of the episodes, when it arrives (PNG or SVG in this folder)
 episodes:

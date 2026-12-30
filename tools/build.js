@@ -47,7 +47,7 @@ const SHOW_COMING_SOON = /^(1|true|yes)$/i.test(process.env.SHOW_COMING_SOON || 
 const MAX_FILE = 25e6;   // bytes; Cloudflare Pages refuses files over 25 MiB, keep a margin
 
 const SERIES_KEYS = ['title', 'slug', 'artist', 'genre', 'accent', 'order', 'status', 'featured',
-  'trailer', 'trailerStart', 'trailerThumbAt', 'homeBackground', 'logo', 'cover', 'coverFrame', 'ogFocus', 'credit', 'label', 'episodes'];
+  'trailer', 'trailerStart', 'trailerThumbAt', 'homeBackground', 'logo', 'cover', 'coverFrame', 'cardFrame', 'ogFocus', 'credit', 'label', 'episodes'];
 const EPISODE_KEYS = ['title', 'video', 'thumb', 'thumbAt', 'duration', 'description'];
 const STATUSES = ['live', 'draft'];          // draft = not shown anywhere
 const BACKGROUNDS = ['cover', 'trailer'];    // home background
@@ -136,6 +136,8 @@ function readSeries(folder) {
   if (fm.homeBackground != null && !BACKGROUNDS.includes(fm.homeBackground)) err(where, `"homeBackground" must be one of: ${BACKGROUNDS.join(', ')}`);
   if (fm.coverFrame != null && !(fm.coverFrame && Number.isInteger(fm.coverFrame.episode) && Number.isFinite(fm.coverFrame.time)))
     err(where, '"coverFrame" must look like { episode: 9, time: 12.5 }');
+  if (fm.cardFrame != null && !(fm.cardFrame && Number.isInteger(fm.cardFrame.episode) && Number.isFinite(fm.cardFrame.time)))
+    err(where, '"cardFrame" must look like { episode: 1, time: 38 }');
   if (fm.ogFocus != null && !(Number.isFinite(fm.ogFocus) && fm.ogFocus >= 0 && fm.ogFocus <= 1)) err(where, '"ogFocus" must be a number from 0 (top) to 1 (bottom)');
   for (const k of ['credit', 'label']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
   if (fm.trailerThumbAt != null && !(Number.isFinite(fm.trailerThumbAt) && fm.trailerThumbAt >= 0)) err(where, '"trailerThumbAt" must be a number of seconds');
@@ -179,6 +181,7 @@ function readSeries(folder) {
 
   const logo = seriesAsset(slug, fm.logo, where, 'logo', true);
   const og = fs.existsSync(path.join(SERIES_DIR, slug, 'og.jpg')) ? `series/${slug}/og.jpg` : null;
+  const card = fs.existsSync(path.join(SERIES_DIR, slug, 'card.jpg')) ? `series/${slug}/card.jpg` : null;   // rail card (cardFrame)
   let cover = fm.cover != null ? seriesAsset(slug, fm.cover, where, 'cover', true)
     : (fs.existsSync(path.join(SERIES_DIR, slug, 'cover.jpg')) ? `series/${slug}/cover.jpg` : null);
   if (!cover && status === 'live') warn(where, 'no cover image (add cover.jpg, or coverFrame + npm run cover)');
@@ -208,8 +211,8 @@ function readSeries(folder) {
     slug, title: isStr(fm.title) ? fm.title.trim() : slug,
     artist: fm.artist || null, genre: fm.genre || null, accent: fm.accent || null,
     order: Number.isFinite(fm.order) ? fm.order : 999, status, featured: fm.featured === true,
-    label: fm.label || null, credit: fm.credit || null, coverFrame: fm.coverFrame || null, ogFocus: fm.ogFocus ?? null,
-    logo, cover, og, description,
+    label: fm.label || null, credit: fm.credit || null, coverFrame: fm.coverFrame || null, cardFrame: fm.cardFrame || null, ogFocus: fm.ogFocus ?? null,
+    logo, cover, og, card, description,
     totalDuration: durations.length && durations.every(d => d != null) ? durations.reduce((a, b) => a + b, 0) : null,
     trailer, homeBackground: fm.homeBackground || 'cover',
     episodes
@@ -251,7 +254,7 @@ function ver(url) {
   return fs.existsSync(abs) ? `${url}?v=${fileHash(abs)}` : url;
 }
 function versionSeries(s) {
-  for (const k of ['logo', 'cover', 'og']) s[k] = ver(s[k]);
+  for (const k of ['logo', 'cover', 'og', 'card']) s[k] = ver(s[k]);
   if (s.trailer) { s.trailer.video = ver(s.trailer.video); s.trailer.thumb = ver(s.trailer.thumb); }
   for (const e of s.episodes) { e.video = ver(e.video); e.thumb = ver(e.thumb); }
 }

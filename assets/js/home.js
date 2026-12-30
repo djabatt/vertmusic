@@ -112,9 +112,9 @@ function renderCards() {
   $('featSub').textContent = [`${n} episode${n === 1 ? '' : 's'}`, F.genre].filter(Boolean).join(' · ');
   $('featWho').setAttribute('aria-label', `Play ${F.title} from episode 1`);
   renderMute();
-  const list = [card({ act: 'series', img: F.cover, pill: `${n} episode${n === 1 ? '' : 's'}`, name: F.title, sub: F.genre || '',
+  const list = [card({ act: 'series', img: F.card || F.cover, pill: `${n} episode${n === 1 ? '' : 's'}`, name: F.title, sub: F.genre || '',
     label: `Open the ${F.title} episodes page` })];
-  if (F.trailer) list.push(card({ act: 'trailer', img: F.cover, pill: F.trailer.duration ? fmt(F.trailer.duration) : 'Trailer',
+  if (F.trailer) list.push(card({ act: 'trailer', img: F.trailer.thumb || F.cover, pill: F.trailer.duration ? fmt(F.trailer.duration) : 'Trailer',
     name: 'Trailer', sub: 'Watch the trailer', label: 'Watch the trailer' }));
   if (comingSoon()) list.push(`<div class="card soon"><span class="th"><span class="tag">${SOON_ICON}<b>COMING SOON</b><span>New series in production</span></span></span>` +
     `<span class="nm">More from Vertical Music</span><span class="sub">Stay tuned</span></div>`);
