@@ -53,7 +53,6 @@ img:not([src]),img[src=""]{visibility:hidden}
 .home .bg{position:absolute;left:0;right:0;top:0;height:64%;pointer-events:none;
   -webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 100%);mask-image:linear-gradient(180deg,#000 62%,transparent 100%)}
 .home .bg img,.home .bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.home .bg img{object-position:50% 70%}  /* cover fallback: keep its burned-in title above our logo (the trailer video is unchanged) */
 .home .bg video[hidden]{display:none}
 .home.vbg .bg img{opacity:0;transition:opacity .6s}
 .home .shade{position:absolute;inset:0;pointer-events:none;
@@ -86,8 +85,6 @@ img:not([src]),img[src=""]{visibility:hidden}
 .hbtn .ico{width:20px;height:20px}
 .hbtn:hover{filter:brightness(1.06)}
 .hbtn:active{transform:scale(.985)}
-.hlink{align-self:center;margin-top:16px;padding:10px 16px;font-size:14px;font-weight:400;letter-spacing:.06em;color:rgba(255,255,255,.72);text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(255,255,255,.3)}
-.hlink:hover{color:#fff}
 @media (min-width:760px){
   .home{display:grid;place-items:center}
   .home .amb{display:block}
@@ -95,7 +92,7 @@ img:not([src]),img[src=""]{visibility:hidden}
   .htop{padding-top:26px}
   .hbody{padding:0 28px 30px}
 }
-@media (max-height:600px){.hbrand{margin-bottom:16px;gap:8px}.hlogo img{width:min(52vw,200px)}.htitle{margin-bottom:16px}.hbtn{min-height:56px}.hlink{margin-top:8px}}
+@media (max-height:600px){.hbrand{margin-bottom:16px;gap:8px}.hlogo img{width:min(52vw,200px)}.htitle{margin-bottom:16px}.hbtn{min-height:56px}}
 
 
 /* ---------- Full-screen player ---------- */
@@ -120,6 +117,10 @@ img:not([src]),img[src=""]{visibility:hidden}
   font-size:13px;font-weight:400;letter-spacing:.04em;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .4s}
 .stage.ui .lgtop{opacity:.6;pointer-events:auto}
 .stage.ui .lgtop:hover{opacity:.9}
+/* the series logo image (series.md "logo:"): small, but readable over the video */
+.lgtop.img img{display:block;height:40px;width:auto;filter:drop-shadow(0 1px 8px rgba(0,0,0,.6))}
+.stage.ui .lgtop.img{opacity:.9}
+.stage.ui .lgtop.img:hover{opacity:1}
 /* play button: only while paused */
 .pp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.85);z-index:7;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 .stage.paused .pp{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
@@ -170,14 +171,12 @@ img:not([src]),img[src=""]{visibility:hidden}
 .panel{position:absolute;inset:0;overflow-y:auto;background:var(--bg);overscroll-behavior:contain}
 .cover{position:relative;height:min(64svh,560px);overflow:hidden;background:radial-gradient(120% 80% at 50% 0%,color-mix(in srgb,var(--accent,#7FC0FA) 30%,#0C111C),var(--bg) 80%)}
 .cover img{width:100%;height:100%;object-fit:cover}
-/* the cover has the burned-in series title mid-frame: show it a little higher so it clears our text and the fade */
-.cover img{object-position:50% 60%}
 .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,13,.45),transparent 28%,transparent 48%,var(--bg))}
 .cover .logo{position:absolute;left:20px;bottom:16px;z-index:2;max-width:calc(100% - 40px);--lk-b:40px;--lk-s:11px;--lk-a:15px}
 /* the cover image shows the series title, so the typographic title is not repeated over it;
    the page still names the series in the visually hidden h1#shName (screen readers, SEO) */
 .cover .lockup b{display:none}
-.cover .logo img{height:76px}
+.cover .logo img{display:block;width:min(64vw,260px);height:auto;filter:drop-shadow(0 2px 14px rgba(0,0,0,.55))}
 .xbtn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:3}
 .info{padding:6px 20px 0}
 .info h1{margin:0 0 10px;font-size:28px;font-weight:300;letter-spacing:0;line-height:1.1}
@@ -209,7 +208,7 @@ img:not([src]),img[src=""]{visibility:hidden}
 .eq i{width:3px;background:var(--cyan);border-radius:1px;animation:eq 1s ease-in-out infinite}
 .eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
 @keyframes eq{0%,100%{height:4px}50%{height:14px}}
-@media (min-width:760px){.panel{inset:4svh auto 4svh 50%;transform:translateX(-50%);width:min(560px,92vw);border-radius:24px;box-shadow:0 40px 120px rgba(0,0,0,.7),0 0 0 1px var(--line)}.cover{height:500px}}
+@media (min-width:760px){.panel{inset:4svh auto 4svh 50%;transform:translateX(-50%);width:min(560px,92vw);border-radius:24px;box-shadow:0 40px 120px rgba(0,0,0,.7),0 0 0 1px var(--line)}.cover{height:440px}}
 
 /* ---------- Boot / fatal ---------- */
 .fatal{min-height:100svh;display:grid;place-content:center;gap:6px;text-align:center;padding:24px;color:var(--mute)}

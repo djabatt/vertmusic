@@ -12,9 +12,10 @@ credit: Commissioned by Primary Wave
 trailer: trailer.mp4        # media/trailer/trailer.mp4: "Watch Trailer" on the home page, and plays after EP 10
 homeLoopEnd: 52.2           # home background loops 0-52.2 s: the trailer's own end logo card starts at 52.3 s
 homeBackground: trailer     # cover | trailer (the trailer muted on loop behind the home screen)
-coverFrame: { episode: 1, time: 28.5 }  # cover.jpg + og.jpg = EP 01 at 28.5 s (the WICHITA LINEMAN title over Ray on the pole), npm run cover
+coverFrame: { episode: 8, time: 70 }    # cover.jpg = EP 08 at 70 s (Ray on the pole under the full moon, no text), the logo sits over it
+ogFrame: { episode: 1, time: 28.5 }     # og.jpg (link preview) = EP 01 at 28.5 s (the WICHITA LINEMAN title over Ray on the pole)
 ogFocus: 0.5                # link preview (og.jpg, 1200x630): where the crop sits, 0 = top, 1 = bottom
-# logo: logo.png            # the series logo from the opening of the episodes, when it arrives (PNG or SVG in this folder)
+logo: logo.png              # official series logo (client, 31 Dec), 720 px; logo.webp next to it is used first. Original: brand/
 episodes:
   - title: "Get Up"
     video: ep01.mp4

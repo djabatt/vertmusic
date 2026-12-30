@@ -7,11 +7,12 @@
      ?series=wichita-lineman&view=series series page opened from home
      ?series=wichita-lineman&ep=3&view=series   series page over the paused player
 
-   History stack is always  [home] -> [player]? -> [series page]?
-     - opening the player or a series page pushes an entry
+   History stack:  [home] -> [series page (episode list)] -> [player]
+                   [home] -> [player]  (the trailer, from home)
+     - opening the episode list or the player pushes an entry
      - changing episode inside the player replaces the entry (Back goes home, not through every episode)
      - closing things in the UI goes Back, so UI and history never drift apart
-   A deep link is rebuilt as [home, <link>] so Back from it lands on home instead of leaving the site.
+   A deep link is rebuilt as [home, <link>] (an episode: [home, list, <link>]) so Back stays on the site.
 
    Every entry carries { vm: 1, depth }. depth 0 = home entry; back() never goes below it. */
 
@@ -35,7 +36,7 @@ export function toUrl(r) {
   return `${BASE}?${q}`;
 }
 
-const depth = () => (history.state && history.state.vm ? history.state.depth : 0);
+export const depth = () => (history.state && history.state.vm ? history.state.depth : 0);
 const entry = (r, d) => ({ vm: 1, depth: d, screen: r.screen, sid: r.sid ?? null, ep: r.ep ?? null });
 
 /* true when the current entry was created by this app (e.g. after a reload). */
@@ -46,14 +47,15 @@ export function replace(r) { history.replaceState(entry(r, depth()), '', toUrl(r
 
 /* Back for UI-initiated closes. The UI has already been updated, so the popstate this
    causes is swallowed (then `after` runs). If there is nothing of ours to go back to,
-   replace the entry with `parent` instead of leaving the site. */
+   replace the entry with `parent` instead of leaving the site. steps > 1 goes back several entries
+   at once (one popstate), never below the home entry. */
 let expected = 0;
 const afters = [];
 let guard = null;
-export function back(parent, after) {
+export function back(parent, after, steps = 1) {
   if (depth() > 0) {
     expected++; afters.push(after || null);
-    history.back();
+    history.go(-Math.max(1, Math.min(steps, depth())));
     clearTimeout(guard);                               // safety: never stay "expecting" forever
     guard = setTimeout(() => { expected = 0; afters.length = 0; }, 1500);
   } else {

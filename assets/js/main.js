@@ -35,9 +35,10 @@ function uiPlayer(sid, ep, { autoplay = true } = {}) {
   syncScroll();
 }
 
-function uiSheet(sid, from) {
+/* nowEp: the episode to highlight as "now playing" (default: the paused player's, when opened over it) */
+function uiSheet(sid, from, nowEp = from === 'player' && S.sid === sid ? S.ep : -1) {
   if (from === 'home') home.setPlaying(false); else player.pause();
-  sheet.open(sid, from, from === 'player' && S.sid === sid ? S.ep : -1);
+  sheet.open(sid, from, nowEp);
   syncScroll();
 }
 
@@ -51,9 +52,10 @@ function apply(r) {
     if (!player.isOn() || S.sid !== r.sid) { home.setPlaying(false, { release: true }); player.open(r.sid, r.ep, { autoplay: false }); }
     else if (S.ep !== r.ep) player.show(r.ep, { autoplay: false });
     uiSheet(r.sid, 'player');
-  } else {
+  } else {                               // the episode list; Back from the player lands here
+    const was = player.isOn() && S.sid === r.sid ? S.ep : -1;
     if (player.isOn()) player.close();
-    uiSheet(r.sid, 'home');
+    uiSheet(r.sid, 'home', was);         // highlights the episode that was playing
   }
 }
 
@@ -64,23 +66,22 @@ const playerRoute = () => ({ screen: 'player', sid: S.sid, ep: S.ep });
 const soundOn = () => { if (S.muted) { S.muted = false; player.setMuted(false); } };
 
 const nav = {
-  playSeries(sid) {                       // "Watch All 10 Episodes": EP 01 full screen, swipe up through all
-    soundOn();
-    uiPlayer(sid, 0);
-    R.push({ screen: 'player', sid, ep: 0 });
-  },
   playTrailer(sid) {                      // "Watch Trailer": full screen with sound; swipe up = EP 01
     soundOn();
     uiPlayer(sid, -1);
     R.push({ screen: 'player', sid, ep: -1 });
   },
-  openSeriesFromHome(sid) {
+  openSeriesFromHome(sid) {              // "Watch Wichita Lineman": the episode list
     uiSheet(sid, 'home');
     R.push({ screen: 'sheet', sid });
   },
-  openSeriesFromPlayer() {
-    uiSheet(S.sid, 'player');
-    R.push({ screen: 'sheet', sid: S.sid, ep: S.ep });
+  toList() {                             // series logo in the player, Esc: back to the episode list
+    const sid = S.sid, was = S.ep;
+    player.close();
+    uiSheet(sid, 'home', was);           // its X / Back then goes home; highlights the episode
+    const r = { screen: 'sheet', sid };
+    if (R.depth() >= 2) R.back(r);       // [home, list, player] -> [home, list]
+    else R.replace(r);                   // [home, player] (trailer, or no list below) -> [home, list]
   },
   closeSheet() {                          // X, backdrop, Esc
     const from = S.sheetFrom;
@@ -91,19 +92,16 @@ const nav = {
   },
   playFromSheet(ep) {
     const sid = S.sheetSid, from = S.sheetFrom;
+    soundOn();                            // the tap is a user gesture: start with sound (the session setting)
     uiPlayer(sid, ep);                    // starts playback inside the tap (iOS sound)
     const r = { screen: 'player', sid, ep };
-    if (from === 'home') R.replace(r);    // [home, sheet] -> [home, player]
+    if (from === 'home') R.push(r);       // [home, list] -> [home, list, player]: Back returns to the list
     else R.back(r, () => R.replace(r));   // [home, player, sheet] -> [home, player(ep)]
   },
   episodeChanged() { R.replace(playerRoute()); },
   home() {                                // the trailer ended (after EP 10, or opened from home)
     uiHome();
-    R.back({ screen: 'home' });
-  },
-  leavePlayer() {                         // Esc on desktop
-    uiHome();
-    R.back({ screen: 'home' });
+    R.back({ screen: 'home' }, null, R.depth());   // all the way down to the home entry
   }
 };
 
@@ -118,13 +116,12 @@ async function boot() {
 
   home.init({
     onOpenSeries: nav.openSeriesFromHome,
-    onPlaySeries: nav.playSeries,
     onPlayTrailer: nav.playTrailer
   });
   player.init({
     onEpisode: nav.episodeChanged,
     onHome: nav.home,
-    onLogo: nav.openSeriesFromPlayer,
+    onLogo: nav.toList,
     onForcedMute: () => { S.muted = true; }
   });
   sheet.init({ onClose: nav.closeSheet, onPlay: nav.playFromSheet });
@@ -135,6 +132,7 @@ async function boot() {
   const r = validate(R.parse());
   if (!R.isAppEntry()) {
     R.replace({ screen: 'home' });
+    if (r.screen === 'player' && r.ep >= 0) R.push({ screen: 'sheet', sid: r.sid });   // Back from an episode = the list
     if (r.screen !== 'home') R.push(r);
   } else if (r.screen === 'home') {
     R.replace({ screen: 'home' });       // tidy an invalid URL
@@ -149,7 +147,7 @@ async function boot() {
     if (e.key === ' ' || e.key === 'k') { e.preventDefault(); player.toggle(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); player.step(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); player.step(-1); }
-    else if (e.key === 'Escape') nav.leavePlayer();
+    else if (e.key === 'Escape') nav.toList();
   });
 
   (function frame() {

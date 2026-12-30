@@ -87,6 +87,5 @@ export function init(callbacks) {
   cb = callbacks;
   render();
   $('homeTrailer').addEventListener('click', () => F && F.trailer && cb.onPlayTrailer(F.slug));
-  $('homeAll').addEventListener('click', () => F && cb.onPlaySeries(F.slug));
-  $('homeList').addEventListener('click', () => F && cb.onOpenSeries(F.slug));
+  $('homeAll').addEventListener('click', () => F && cb.onOpenSeries(F.slug));   // the episode list
 }

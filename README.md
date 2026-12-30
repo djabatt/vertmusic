@@ -26,13 +26,15 @@ Always check swipe and sound on a real iPhone.
   (`homeBackground: trailer`; the cover is its poster and the fallback when there is no trailer, it
   fails to load, or the viewer prefers reduced motion) and fades into a dark page under the title.
   The Vertical Music logo + "Every Song Tells a Story." (the trailer is the brand trailer), two big
-  buttons **Watch Trailer** (full screen, with sound) and **Watch Wichita Lineman · All 10 episodes**
-  (EP 01), and a small **Episodes** link. The background loops before the trailer's own end logo
+  buttons only: **Watch Trailer** (full screen, with sound) and **Watch Wichita Lineman · All 10
+  episodes**, which opens the episodes page. The background loops before the trailer's own end logo
   (`homeLoopEnd` in series.md).
-- **Player:** swipe up for the next episode, down for the previous one. A one-time "Swipe up for next
+- **Player:** tap an episode on the episodes page to play it, then swipe up for the next episode, down
+  for the previous one, without going back to the list. Back (or Esc, or the series logo top left)
+  returns to the list with that episode highlighted; Back from the list goes home. A one-time "Swipe up for next
   episode" hint is the only instruction. After EP 10 the trailer plays; when the trailer ends the
   viewer is back home. From the trailer, swipe up goes to EP 01.
-- **Episodes page:** cover, description, Play / Continue, and the list of episodes, each with a
+- **Episodes page:** cover with the series logo over it, description, Play / Continue, and the list of episodes, each with a
   9:16 thumbnail (`thumbs/epNN.jpg`).
 
 ## Add or change a series
@@ -53,9 +55,11 @@ Always check swipe and sound on a real iPhone.
    trailer: trailer.mp4             # optional: <MEDIA_BASE>/trailer/trailer.mp4
    homeLoopEnd: 52.2                # optional: the home background loops before this second
    homeBackground: trailer          # trailer (muted loop on the home page) | cover
-   coverFrame: { episode: 8, time: 70 }   # the frame npm run cover turns into cover.jpg + og.jpg
-   ogFocus: 0.2                     # where the 1200x630 link-preview crop sits (0 top, 1 bottom)
-   logo: logo.png                   # optional series logo (PNG/SVG in this folder); otherwise the title is text
+   coverFrame: { episode: 8, time: 70 }   # the frame npm run cover turns into cover.jpg (no burned-in text)
+   ogFrame: { episode: 1, time: 28.5 }    # optional: another frame for og.jpg (link preview), else coverFrame
+   ogFocus: 0.5                     # where the 1200x630 link-preview crop sits (0 top, 1 bottom)
+   logo: logo.png                   # optional series logo (transparent PNG/SVG in this folder); a logo.webp
+                                    # next to it is used first. Without a logo the title is text
    cover: cover.jpg                 # optional, defaults to cover.jpg
    episodes:
      - title: "Get Up"
@@ -112,7 +116,8 @@ build before deploying, as `npm run deploy` does). `wrangler pages deploy` picks
 from the repo root. Only `/media/*` runs the Function; every other path stays static. Check it
 locally with `npx wrangler pages dev dist`.
 
-Caching (`_headers`): pages and `series.json` always revalidate; `assets/`, `series/` and `media/`
+Caching (`_headers`): unversioned files (`/`, `index.html`, `series.json`, `manifest.webmanifest`,
+`fonts.html`) are `no-cache`, so phones check for a new deploy every time; `assets/`, `series/` and `media/`
 are cached for a year as immutable, which is safe because the build adds `?v=<content hash>` to
 every URL that points at them.
 

@@ -27,7 +27,8 @@ export const I = {
    case come from the surrounding context in CSS (home: TITLE first, in capitals).
    Size comes from the surrounding .logo context in CSS. */
 export function logoHTML(s) {
-  if (s.logo) return `<img src="${esc(s.logo)}" alt="${esc(s.title)}">`;
+  if (s.logo) return `<picture>${s.logoWebp ? `<source srcset="${esc(s.logoWebp)}" type="image/webp">` : ''}` +
+    `<img src="${esc(s.logo)}" alt="${esc(s.title)}" decoding="async"></picture>`;
   return `<span class="lockup">` + (s.label ? `<small>${esc(s.label)}</small>` : '') +
     `<b>${esc(s.title)}</b>` + (s.artist ? `<em>${esc(s.artist)}</em>` : '') + `</span>`;
 }

@@ -39,7 +39,7 @@ const SITE_URL = (process.env.SITE_URL || 'https://vertical-music-watch.pages.de
 const MAX_FILE = 25e6;   // bytes; Cloudflare Pages refuses files over 25 MiB, keep a margin
 
 const SERIES_KEYS = ['title', 'slug', 'artist', 'genre', 'accent', 'order', 'status', 'featured',
-  'trailer', 'trailerStart', 'homeLoopEnd', 'homeBackground', 'logo', 'cover', 'coverFrame', 'ogFocus', 'credit', 'label', 'episodes'];
+  'trailer', 'trailerStart', 'homeLoopEnd', 'homeBackground', 'logo', 'cover', 'coverFrame', 'ogFrame', 'ogFocus', 'credit', 'label', 'episodes'];
 const EPISODE_KEYS = ['title', 'video', 'thumb', 'thumbAt', 'duration', 'description'];
 const STATUSES = ['live', 'draft'];          // draft = not shown anywhere
 const BACKGROUNDS = ['cover', 'trailer'];    // home background
@@ -128,6 +128,8 @@ function readSeries(folder) {
   if (fm.homeBackground != null && !BACKGROUNDS.includes(fm.homeBackground)) err(where, `"homeBackground" must be one of: ${BACKGROUNDS.join(', ')}`);
   if (fm.coverFrame != null && !(fm.coverFrame && Number.isInteger(fm.coverFrame.episode) && Number.isFinite(fm.coverFrame.time)))
     err(where, '"coverFrame" must look like { episode: 9, time: 12.5 }');
+  if (fm.ogFrame != null && !(fm.ogFrame && Number.isInteger(fm.ogFrame.episode) && Number.isFinite(fm.ogFrame.time)))
+    err(where, '"ogFrame" must look like { episode: 1, time: 28.5 }');
   if (fm.ogFocus != null && !(Number.isFinite(fm.ogFocus) && fm.ogFocus >= 0 && fm.ogFocus <= 1)) err(where, '"ogFocus" must be a number from 0 (top) to 1 (bottom)');
   for (const k of ['credit', 'label']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
   if (fm.homeLoopEnd != null && !(Number.isFinite(fm.homeLoopEnd) && fm.homeLoopEnd > 0)) err(where, '"homeLoopEnd" must be a number of seconds');
@@ -170,6 +172,9 @@ function readSeries(folder) {
   }).filter(Boolean);
 
   const logo = seriesAsset(slug, fm.logo, where, 'logo', true);
+  /* a .webp next to a PNG/JPG logo (logo.png + logo.webp) is offered first, the PNG is the fallback */
+  const webpRel = logo && !isUrl(logo) && /\.(png|jpe?g)$/i.test(logo) ? logo.replace(/\.(png|jpe?g)$/i, '.webp') : null;
+  const logoWebp = webpRel && fs.existsSync(path.join(ROOT, ...webpRel.split('/'))) ? webpRel : null;
   const og = fs.existsSync(path.join(SERIES_DIR, slug, 'og.jpg')) ? `series/${slug}/og.jpg` : null;
   let cover = fm.cover != null ? seriesAsset(slug, fm.cover, where, 'cover', true)
     : (fs.existsSync(path.join(SERIES_DIR, slug, 'cover.jpg')) ? `series/${slug}/cover.jpg` : null);
@@ -199,8 +204,8 @@ function readSeries(folder) {
     slug, title: isStr(fm.title) ? fm.title.trim() : slug,
     artist: fm.artist || null, genre: fm.genre || null, accent: fm.accent || null,
     order: Number.isFinite(fm.order) ? fm.order : 999, status, featured: fm.featured === true,
-    label: fm.label || null, credit: fm.credit || null, coverFrame: fm.coverFrame || null, ogFocus: fm.ogFocus ?? null,
-    logo, cover, og, description,
+    label: fm.label || null, credit: fm.credit || null, coverFrame: fm.coverFrame || null, ogFrame: fm.ogFrame || null, ogFocus: fm.ogFocus ?? null,
+    logo, logoWebp, cover, og, description,
     totalDuration: durations.length && durations.every(d => d != null) ? durations.reduce((a, b) => a + b, 0) : null,
     trailer, homeBackground: fm.homeBackground || 'cover',
     episodes
@@ -242,7 +247,7 @@ function ver(url) {
   return fs.existsSync(abs) ? `${url}?v=${fileHash(abs)}` : url;
 }
 function versionSeries(s) {
-  for (const k of ['logo', 'cover', 'og']) s[k] = ver(s[k]);
+  for (const k of ['logo', 'logoWebp', 'cover', 'og']) s[k] = ver(s[k]);
   if (s.trailer) s.trailer.video = ver(s.trailer.video);
   for (const e of s.episodes) { e.video = ver(e.video); e.thumb = ver(e.thumb); }
 }

@@ -6,7 +6,7 @@ import { getSeries } from './data.js';
 import { markWatched, getFlag, setFlag } from './progress.js';
 import { preloadVideo } from './preload.js';
 import { attachPager } from './gestures.js';
-import { $, esc, I, setImg, tryPlay, reducedMotion, epLabel } from './ui.js';
+import { $, esc, I, setImg, tryPlay, reducedMotion, epLabel, logoHTML } from './ui.js';
 
 const player = $('player'), stage = $('stage'), track = $('track'), pv = $('pv');
 const ppBtn = $('plPP'), epTitle = $('epTitle'), prog = $('plProg');
@@ -110,7 +110,12 @@ function loadEp(autoplay) {
   setImg($('paneP'), pe && s.cover);
   setImg($('paneN'), (ne || afterLast()) && s.cover);
 
-  $('plLogo').textContent = s.title;
+  /* the series logo image when there is one (alt = the title), else the title as text */
+  if ($('plLogo').dataset.sid !== s.slug) {
+    $('plLogo').dataset.sid = s.slug;
+    $('plLogo').classList.toggle('img', !!s.logo);
+    if (s.logo) $('plLogo').innerHTML = logoHTML(s); else $('plLogo').textContent = s.title;
+  }
   updateArrows();
   scheduleHint();
   $('plLogo').setAttribute('aria-label', `Open ${s.title} series page`);

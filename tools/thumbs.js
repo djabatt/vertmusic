@@ -5,7 +5,7 @@
  *                                     visible (non-black) frame of the web encode, or "thumbAt:" seconds
  *                                     from series.md (to skip a logo intro or a title card)
  *   series/<slug>/cover.jpg  the frame named by series.md "coverFrame: { episode, time }", 720 px wide
- *   series/<slug>/og.jpg     a 1200x630 crop of the same frame for link previews (Open Graph / Twitter).
+ *   series/<slug>/og.jpg     a 1200x630 crop for link previews (Open Graph / Twitter), from "ogFrame" if set, else coverFrame.
  *                            "ogFocus" in series.md (0 = top, 1 = bottom, default 0.5) moves the crop.
  * For Wichita Lineman the 1080p master media/originals/Episode_N.mp4 is used for og.jpg when present
  * (only read, never written), else the web encode.
@@ -90,18 +90,20 @@ for (const s of series) {
   }
 
   if (!s.coverFrame) { console.warn(`  skip  ${s.slug}: no "coverFrame" in series.md`); continue; }
-  const { episode, time } = s.coverFrame;
-  const input = source(s, episode);
+  /* og.jpg comes from "ogFrame" when set (the link preview can use another frame than the cover) */
+  const cf = s.coverFrame, of = s.ogFrame || s.coverFrame;
+  const coverIn = source(s, cf.episode), ogIn = source(s, of.episode);
   const jobs = [
-    { out: path.join(ROOT, 'series', s.slug, 'cover.jpg'), what: `${COVER_WIDTH} px`, run: o => grab(input, time, COVER_WIDTH, o) },
-    { out: path.join(ROOT, 'series', s.slug, 'og.jpg'), what: `${OG_W}x${OG_H}, focus ${s.ogFocus ?? 0.5}`,
-      run: o => grabOg(input, time, Math.min(1, Math.max(0, s.ogFocus ?? 0.5)), o) }
+    { out: path.join(ROOT, 'series', s.slug, 'cover.jpg'), input: coverIn, what: `${COVER_WIDTH} px, ep ${cf.episode} at ${cf.time} s`,
+      run: o => grab(coverIn, cf.time, COVER_WIDTH, o) },
+    { out: path.join(ROOT, 'series', s.slug, 'og.jpg'), input: ogIn, what: `${OG_W}x${OG_H}, focus ${s.ogFocus ?? 0.5}, ep ${of.episode} at ${of.time} s`,
+      run: o => grabOg(ogIn, of.time, Math.min(1, Math.max(0, s.ogFocus ?? 0.5)), o) }
   ];
   for (const j of jobs) {
     if (fs.existsSync(j.out) && !FORCE) { skipped++; continue; }
-    if (!input) { failed++; console.warn(`  skip  ${rel(j.out)}: no video for episode ${episode}`); continue; }
+    if (!j.input) { failed++; console.warn(`  skip  ${rel(j.out)}: no video for it (${j.what})`); continue; }
     const e = j.run(j.out);
-    if (!e) { made++; console.log(`  ok    ${rel(j.out)}  (${j.what}, ep ${episode} at ${time} s, ${Math.round(fs.statSync(j.out).size / 1024)} KB)`); }
+    if (!e) { made++; console.log(`  ok    ${rel(j.out)}  (${j.what}, ${Math.round(fs.statSync(j.out).size / 1024)} KB)`); }
     else { failed++; console.warn(`  FAIL  ${rel(j.out)}: ${e}`); }
   }
 }

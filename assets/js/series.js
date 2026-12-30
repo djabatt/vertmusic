@@ -23,7 +23,7 @@ export function open(sid, from, nowEp = -1) {
   setImg($('shCover'), s.cover);
   $('shLogo').innerHTML = logoHTML(s);
   $('shName').textContent = s.title;
-  $('shName').classList.toggle('sr', !s.logo);          // the typographic title on the cover already names it
+  $('shName').classList.add('sr');                      // the logo (or typographic title) on the cover already shows it
   $('shCredit').textContent = s.credit || '';
   $('shCredit').hidden = !s.credit;
 
