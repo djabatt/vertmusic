@@ -26,8 +26,10 @@ Always check swipe and sound on a real iPhone.
   (`homeBackground: trailer`; the cover is its poster and the fallback when there is no trailer, it
   fails to load, or the viewer prefers reduced motion) and fades into a dark page under the title.
   Two layouts, picked at build time with `HOME_LAYOUT`:
-  - `buttons` (default, demo 1): the title, two big buttons **Watch Trailer** (full screen, with
-    sound) and **Watch All 10 Episodes** (EP 01), and a small **Episodes** link.
+  - `buttons` (default, production and demo 1): the Vertical Music logo + "Every Song Tells a
+    Story.", two big buttons **Watch Trailer** (full screen, with sound) and **Watch Wichita Lineman ·
+    All 10 episodes** (EP 01), and a small **Episodes** link. The background loops before the
+    trailer's own end logo (`homeLoopEnd` in series.md).
   - `cards` (demo 2): the prototype's home (`prototype-reference.html`), rule for rule. A featured
     9:16 area playing the trailer muted on loop ("Now playing", the title, "10 episodes · Drama", the
     mute button, a progress line; tap it = EP 01 and swipe on), a **Series** rail of 2:3 cards

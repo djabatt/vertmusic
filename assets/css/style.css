@@ -68,6 +68,14 @@ img:not([src]),img[src=""]{visibility:hidden}
 .htitle .lockup small{font-size:15px;font-weight:300;letter-spacing:.02em;text-transform:none;color:#E8EDF4}
 .htitle .lockup em{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.62)}
 .htitle.img{display:flex;justify-content:center}
+/* buttons layout: brand block (official logo + tagline) above the buttons; the small top logo is not repeated */
+.home[data-layout="buttons"] .htop .vm{visibility:hidden}
+.hbrand{display:flex;flex-direction:column;align-items:center;gap:14px;margin:0 0 28px;text-align:center}
+.hlogo{margin:0;line-height:0}
+.hlogo img{height:auto;width:min(68vw,264px);filter:drop-shadow(0 4px 22px rgba(0,0,0,.65))}
+.htag{margin:0;font-family:var(--font-display);font-weight:300;font-size:clamp(17px,4.9vw,20px);letter-spacing:.02em;color:#E8EDF4;text-shadow:0 2px 18px rgba(0,0,0,.7)}
+.hb2{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.hb2 small{font-size:12px;font-weight:400;letter-spacing:.02em;opacity:.62;margin-top:2px}
 .htitle.img img{height:96px;width:auto;max-width:100%;object-fit:contain}
 .hbtns{display:flex;flex-direction:column;gap:12px}
 .hbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;padding:0 22px;border-radius:18px;font-size:17px;font-weight:500;letter-spacing:.01em;
@@ -86,7 +94,7 @@ img:not([src]),img[src=""]{visibility:hidden}
   .htop{padding-top:26px}
   .hbody{padding:0 28px 30px}
 }
-@media (max-height:600px){.htitle{margin-bottom:16px}.hbtn{min-height:56px}.hlink{margin-top:8px}}
+@media (max-height:600px){.hbrand{margin-bottom:16px;gap:8px}.hlogo img{width:min(52vw,200px)}.htitle{margin-bottom:16px}.hbtn{min-height:56px}.hlink{margin-top:8px}}
 
 /* ---------- layout "cards": the prototype's home (prototype-reference.html), rule for rule ----------
    Featured 9:16 trailer, "Series" rail, footer; the page scrolls. Font weights capped at 500 (Outfit). */

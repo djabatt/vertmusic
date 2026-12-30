@@ -1,6 +1,7 @@
 /* Home, in one of two layouts chosen at build time (HOME_LAYOUT, series.json "layout"):
-     buttons  one screen: the trailer muted on loop at the top, the series title, "Watch Trailer",
-              "Watch All N Episodes" and a small "Episodes" link
+     buttons  one screen: the trailer muted on loop at the top, the Vertical Music logo + "Every Song
+              Tells a Story." (the trailer is the brand trailer), "Watch Trailer", "Watch <series>"
+              ("All N episodes": EP 01, then swipe) and a small "Episodes" link (the series page)
      cards    the prototype's home (prototype-reference.html): a featured 9:16 area playing the trailer
               muted on loop ("Now playing", title, mute button, progress line; tap = EP 01, then swipe
               through the series), a "Series" rail of 2:3 cards (the series: its episodes page; the
@@ -8,7 +9,7 @@
    The series cover is the trailer's poster and the fallback (no trailer, a video error, reduced motion). */
 import { S } from './state.js';
 import { featured, layout, comingSoon } from './data.js';
-import { $, esc, fmt, I, logoHTML, setImg, reducedMotion, tryPlay } from './ui.js';
+import { $, esc, fmt, I, setImg, reducedMotion, tryPlay } from './ui.js';
 
 const fv = $('fv'), home = $('home');
 let cb = {};
@@ -54,16 +55,6 @@ function useCoverOnly() {
 }
 
 /* ---------------- buttons layout ---------------- */
-/* The title: the series logo image from series.md "logo:" when there is one, else text
-   (in reading order: title, "One song. Ten episodes.", songwriter). */
-function title(el) {
-  el.innerHTML = F.logo
-    ? logoHTML(F)                                   // <img alt="<title>">
-    : `<span class="lockup"><b>${esc(F.title)}</b>` + (F.label ? `<small>${esc(F.label)}</small>` : '') +
-      (F.artist ? `<em>${esc(F.artist)}</em>` : '') + `</span>`;
-  el.classList.toggle('img', !!F.logo);
-}
-
 /* The background covers only the top of the screen and fades out above our title. Its height is set
    so the middle of the trailer frame (where the trailer's own text cards and logo sit) lands above
    the title on any screen: phone, short phone, desktop frame. */
@@ -133,9 +124,9 @@ function render() {
 
   if (cards) renderCards();
   else {
-    title($('homeTitle'));
     const n = F.episodes.length;
-    $('homeAllLabel').textContent = n === 1 ? 'Watch the Episode' : `Watch All ${n} Episodes`;
+    $('homeAllLabel').textContent = `Watch ${F.title}`;
+    $('homeAllSub').textContent = n === 1 ? '1 episode' : `All ${n} episodes`;
     $('homeTrailer').hidden = !F.trailer;
     if ('ResizeObserver' in window) new ResizeObserver(fitHeroBg).observe($('homeFrame'));
     fitHeroBg();
@@ -148,6 +139,10 @@ function render() {
     if (F.cover) fv.poster = F.cover;
     home.classList.add('vbg');          // src is set by setPlaying(true), when home is shown
     fv.addEventListener('error', () => { if (fv.getAttribute('src')) useCoverOnly(); });
+    /* buttons layout: loop before the trailer's own end card (the Vertical Music logo), which would
+       sit right above our logo (series.md "homeLoopEnd") */
+    const end = !cards && F.trailer.homeLoopEnd;
+    if (end) fv.addEventListener('timeupdate', () => { if (fv.currentTime >= end - 0.3) fv.currentTime = F.trailer.start || 0; });
   } else {
     fv.removeAttribute('autoplay');
   }

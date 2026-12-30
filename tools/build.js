@@ -47,7 +47,7 @@ const SHOW_COMING_SOON = /^(1|true|yes)$/i.test(process.env.SHOW_COMING_SOON || 
 const MAX_FILE = 25e6;   // bytes; Cloudflare Pages refuses files over 25 MiB, keep a margin
 
 const SERIES_KEYS = ['title', 'slug', 'artist', 'genre', 'accent', 'order', 'status', 'featured',
-  'trailer', 'trailerStart', 'trailerThumbAt', 'homeBackground', 'logo', 'cover', 'coverFrame', 'cardFrame', 'ogFocus', 'credit', 'label', 'episodes'];
+  'trailer', 'trailerStart', 'trailerThumbAt', 'homeLoopEnd', 'homeBackground', 'logo', 'cover', 'coverFrame', 'cardFrame', 'ogFocus', 'credit', 'label', 'episodes'];
 const EPISODE_KEYS = ['title', 'video', 'thumb', 'thumbAt', 'duration', 'description'];
 const STATUSES = ['live', 'draft'];          // draft = not shown anywhere
 const BACKGROUNDS = ['cover', 'trailer'];    // home background
@@ -140,6 +140,7 @@ function readSeries(folder) {
     err(where, '"cardFrame" must look like { episode: 1, time: 38 }');
   if (fm.ogFocus != null && !(Number.isFinite(fm.ogFocus) && fm.ogFocus >= 0 && fm.ogFocus <= 1)) err(where, '"ogFocus" must be a number from 0 (top) to 1 (bottom)');
   for (const k of ['credit', 'label']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
+  if (fm.homeLoopEnd != null && !(Number.isFinite(fm.homeLoopEnd) && fm.homeLoopEnd > 0)) err(where, '"homeLoopEnd" must be a number of seconds');
   if (fm.trailerThumbAt != null && !(Number.isFinite(fm.trailerThumbAt) && fm.trailerThumbAt >= 0)) err(where, '"trailerThumbAt" must be a number of seconds');
   if (fm.trailerStart != null && !(Number.isFinite(fm.trailerStart) && fm.trailerStart >= 0)) err(where, '"trailerStart" must be a number of seconds');
   for (const k of ['artist', 'genre']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
@@ -201,7 +202,8 @@ function readSeries(folder) {
         const local = isUrl(clean) || MEDIA_IS_URL ? null : path.join(ROOT, MEDIA_BASE, 'trailer', clean);
         const thumb = fs.existsSync(path.join(SERIES_DIR, slug, 'thumbs', 'trailer.jpg')) ? `series/${slug}/thumbs/trailer.jpg` : null;
         trailer = { video: url, start: fm.trailerStart || 0, duration: local ? probeDuration(local) : null, thumb,
-          thumbAt: Number.isFinite(fm.trailerThumbAt) ? fm.trailerThumbAt : null };
+          thumbAt: Number.isFinite(fm.trailerThumbAt) ? fm.trailerThumbAt : null,
+          homeLoopEnd: Number.isFinite(fm.homeLoopEnd) ? fm.homeLoopEnd : null };
       }
     }
   }
@@ -286,7 +288,7 @@ function shortDescription(paras) {
 }
 /* The <!-- build:meta --> block of index.html, rebuilt for dist/ with absolute URLs. */
 function metaBlock(s) {
-  const title = `Vertical Music — ${s.title}`;
+  const title = 'Vertical Music — Every Song Tells a Story.';   // the home is the brand page (brand trailer behind it)
   const desc = shortDescription(s.description);
   const img = s.og || s.cover;
   const tags = [

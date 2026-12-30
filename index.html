@@ -7,14 +7,14 @@
 <meta name="color-scheme" content="dark">
 <!-- Private demo: noindex here and "X-Robots-Tag: noindex" in _headers. Remove both at launch on watch.verticalmusic.ai. -->
 <meta name="robots" content="noindex">
-<title>Vertical Music | Watch</title>
+<title>Vertical Music — Every Song Tells a Story.</title>
 <!-- build:meta -->
 <!-- Link-preview tags. "npm run build" rewrites this block in dist/index.html from series.md
      (featured series title + description) with absolute URLs (SITE_URL). These are the dev values. -->
 <meta name="description" content="Few songs are as cinematic as Jimmy Webb's Wichita Lineman. We follow our lineman, Ray, on a mysterious and deeply personal journey through the American heartland.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Vertical Music">
-<meta property="og:title" content="Vertical Music — Wichita Lineman">
+<meta property="og:title" content="Vertical Music — Every Song Tells a Story.">
 <meta property="og:image" content="series/wichita-lineman/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <!-- /build:meta -->
@@ -43,17 +43,22 @@
   <div class="frame" id="homeFrame">
     <div class="bg" aria-hidden="true"><img id="homeCover" alt=""><video id="fv" muted loop playsinline autoplay preload="auto" tabindex="-1" hidden></video></div>
     <div class="shade" aria-hidden="true"></div>
-    <header class="htop">
+    <header class="htop" id="homeTop">
       <a class="vm" href="https://www.verticalmusic.ai" aria-label="Vertical Music home">
         <picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt="Vertical Music" width="640" height="265"></picture>
       </a>
     </header>
     <!-- layout "buttons" (HOME_LAYOUT=buttons, default): title, two big buttons, Episodes link -->
     <div class="hbody" id="homeButtons">
-      <h1 class="htitle" id="homeTitle"></h1>
+      <!-- the home is the Vertical Music brand page (the trailer behind it is the brand trailer):
+           the official logo + tagline, not the series title -->
+      <div class="hbrand" id="homeTitle">
+        <h1 class="hlogo"><picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt="Vertical Music" width="640" height="265"></picture></h1>
+        <p class="htag">Every Song Tells a Story.</p>
+      </div>
       <div class="hbtns">
         <button class="hbtn primary" id="homeTrailer"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch Trailer</button>
-        <button class="hbtn" id="homeAll"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span id="homeAllLabel">Watch All Episodes</span></button>
+        <button class="hbtn" id="homeAll"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span class="hb2"><span id="homeAllLabel">Watch Wichita Lineman</span><small id="homeAllSub">All 10 episodes</small></span></button>
       </div>
       <button class="hlink" id="homeList">Episodes</button>
     </div>
