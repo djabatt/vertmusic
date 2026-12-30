@@ -19,12 +19,12 @@ export const I = {
   pause: '<svg class="ico" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>',
   muted: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M17 9l5 6M22 9l-5 6"/></svg>',
   sound: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#fff"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
-  check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#27E6F9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  vmLogo: '<picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img class="vmlogo" src="assets/img/vm-logo.png" alt="" aria-hidden="true"></picture>'
+  check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#27E6F9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
 };
 
 /* Series logo: the image from series.md "logo:", or a typographic title until a real logo arrives:
-   small cyan label ("ONE SONG. TEN EPISODES."), the title in a light weight, the songwriter below.
+   label ("One song. Ten episodes."), the title in a light weight, the songwriter. The order and
+   case come from the surrounding context in CSS (home: TITLE first, in capitals).
    Size comes from the surrounding .logo context in CSS. */
 export function logoHTML(s) {
   if (s.logo) return `<img src="${esc(s.logo)}" alt="${esc(s.title)}">`;

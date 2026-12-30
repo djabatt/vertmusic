@@ -1,4 +1,5 @@
-/* Series main page: cover, logo, meta, Play/Continue, episode list (✓ watched, now playing). */
+/* Series main page: cover, logo, meta, Play/Continue, episode list (no thumbnails: number, title,
+   description; ✓ watched, now playing). */
 import { S } from './state.js';
 import { getSeries } from './data.js';
 import { isWatched, nextUp } from './progress.js';
@@ -42,8 +43,7 @@ export function open(sid, from, nowEp = -1) {
     const now = i === nowEp, done = isWatched(s.slug, i);
     const status = now ? 'Now playing' : done ? 'Watched' : '';
     return `<button class="ep${now ? ' now' : ''}${done && !now ? ' done' : ''}" data-ep="${i}"${now ? ' aria-current="true"' : ''}>` +
-      `<span class="t">${e.thumb ? `<img src="${esc(e.thumb)}" alt="" loading="lazy">` : ''}${e.duration ? `<em>${fmt(e.duration)}</em>` : ''}</span>` +
-      `<span class="tx"><small>${epLabel(i + 1)}</small><b>${esc(e.title)}</b><span>${now ? 'Now playing' : esc(e.description)}</span></span>` +
+      `<span class="tx"><small>${epLabel(i + 1)}${e.duration ? ` · ${fmt(e.duration)}` : ''}</small><b>${esc(e.title)}</b><span>${now ? 'Now playing' : esc(e.description)}</span></span>` +
       `<span class="st">${now ? '<span class="eq"><i></i><i></i><i></i></span>' : done ? I.check : ''}` +
       `${status ? `<span class="sr">${status}</span>` : ''}</span></button>`;
   }).join('');

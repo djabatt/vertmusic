@@ -34,45 +34,29 @@
 </head>
 <body>
 
-<!-- ============ HOME ============ -->
-<header class="hero" id="home">
-  <div class="amb"><img id="featAmb" alt=""></div>
-  <div class="top">
-    <a class="vm" href="https://www.verticalmusic.ai" aria-label="Vertical Music home">
-      <picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt="Vertical Music" width="640" height="265"></picture>
-    </a>
-    <a class="site glass" href="https://www.verticalmusic.ai">verticalmusic.ai</a>
-  </div>
-  <div class="feat paused" id="feat">
-    <div class="vbox"><video id="fv" muted loop playsinline preload="auto"></video></div>
-    <div class="hit" id="featHit" role="button" tabindex="0" aria-label="Pause or play featured video"></div>
-    <div class="shade"></div>
-    <div class="pausemark"><span class="bigbtn glass"><svg class="ico" viewBox="0 0 24 24" fill="#fff"><path d="M8 5.5v13l10.5-6.5z"/></svg></span></div>
-    <div class="bar">
-      <div class="tcap" id="featTrailer" hidden>
-        <button class="tcap-open" id="featTrailerOpen" aria-label="Watch the trailer full screen with sound">
-          <picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt="Vertical Music" width="640" height="265"></picture>
-          <span class="tcap-h">Every Song Tells a Story.</span>
-        </button>
-        <button class="cta tcap-watch" id="featWatch">Watch</button>
+<!-- ============ HOME ============
+     One screen, no scrolling on phones: the series cover (or the trailer, muted, if series.md says
+     "homeBackground: trailer") behind a dark gradient, the series title and two big buttons.
+     The background is decoration only: tapping it does nothing. -->
+<main class="home" id="home">
+  <div class="amb" aria-hidden="true"><img id="homeAmb" alt=""></div>
+  <div class="frame" id="homeFrame">
+    <div class="bg" aria-hidden="true"><img id="homeCover" alt=""><video id="fv" muted loop playsinline preload="metadata" tabindex="-1" hidden></video></div>
+    <div class="shade" aria-hidden="true"></div>
+    <header class="htop">
+      <a class="vm" href="https://www.verticalmusic.ai" aria-label="Vertical Music home">
+        <picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt="Vertical Music" width="640" height="265"></picture>
+      </a>
+    </header>
+    <div class="hbody">
+      <h1 class="htitle" id="homeTitle"></h1>
+      <div class="hbtns">
+        <button class="hbtn primary" id="homeTrailer"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch Trailer</button>
+        <button class="hbtn" id="homeAll"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span id="homeAllLabel">Watch All Episodes</span></button>
       </div>
-      <button class="who" id="featWho">
-        <span class="pill glass"><i></i>Now playing</span>
-        <span class="logo" id="featLogo"></span>
-        <small id="featSub"></small>
-      </button>
-      <button class="round glass" id="muteBtn" aria-label="Turn sound on"></button>
+      <button class="hlink" id="homeList">Episodes</button>
     </div>
-    <div class="prog"><i id="featProg"></i></div>
   </div>
-</header>
-
-<main>
-  <section class="sec" aria-labelledby="railH">
-    <div class="sec-h"><h2 id="railH">Series</h2><div class="nav"><button id="railPrev" aria-label="Scroll series left"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button><button id="railNext" aria-label="Scroll series right"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
-    <div class="rail" id="rail"></div>
-  </section>
-  <footer class="foot"><span>&copy; Vertical Music. Music television for the phone.</span><a href="https://www.verticalmusic.ai">verticalmusic.ai</a></footer>
 </main>
 
 <!-- ============ FULL-SCREEN PLAYER ============ -->
@@ -80,9 +64,9 @@
   <div class="amb"><img id="plAmb" alt=""></div>
   <div class="stage" id="stage">
     <div class="track" id="track">
-      <div class="pane" style="top:-100%"><img id="paneP" alt=""></div>
+      <div class="pane" style="top:-100%"><img class="pbg" id="paneP" alt=""></div>
       <div class="pane"><div class="vbox"><video id="pv" playsinline preload="auto"></video></div></div>
-      <div class="pane" style="top:100%"><img id="paneN" alt=""></div>
+      <div class="pane" style="top:100%"><img class="pbg" id="paneN" alt=""></div>
     </div>
     <div class="hit" id="plHit" aria-hidden="true"></div>
     <div class="gt"></div><div class="gb"></div>
@@ -93,15 +77,6 @@
     <div class="eptitle" id="epTitle" aria-live="polite"></div>
     <div class="swhint" id="swHint" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg><span>Swipe up for next episode</span></div>
     <div class="arrows"><button id="plUp" aria-label="Previous episode"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button id="plDown" aria-label="Next episode"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
-    <div class="endcard" id="endCard" aria-hidden="true" role="dialog" aria-labelledby="endH">
-      <img class="endbg" id="endBg" alt="" hidden>
-      <div class="endin">
-        <small class="label">Coming soon</small>
-        <h2 id="endH">Every Song Tells a Story.</h2>
-        <p>That's a wrap — for now. More episodes and songs are on the way.</p>
-        <div class="endbtns"><button class="cta" id="endAgain">Watch again</button><button class="ghostbtn" id="endHome">Back to home</button></div>
-      </div>
-    </div>
     <div class="sndbox"><span class="tfs" id="plTfs" role="button" tabindex="-1">Tap for sound</span><button class="snd round glass" id="plSnd" aria-label="Turn sound on"></button></div>
     <div class="prog"><i id="plProg"></i></div>
   </div>

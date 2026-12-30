@@ -10,7 +10,6 @@ export async function load() {
 
 export const allSeries = () => DATA.series;
 export const liveSeries = () => DATA.series.filter(s => s.status === 'live');
-export const comingSoon = () => DATA.series.filter(s => s.status === 'coming-soon');
 
 /* Only live series can be played or opened. */
 export const getSeries = slug => DATA.series.find(s => s.slug === slug && s.status === 'live') || null;

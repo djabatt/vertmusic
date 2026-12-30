@@ -9,7 +9,7 @@ import * as sheet from './series.js';
 /* Lock page scrolling (and iOS bounce / pull-to-refresh) while the player or series page is up. */
 const syncScroll = () => { document.documentElement.classList.toggle('locked', player.isOn() || sheet.isOn()); };
 
-/* Make a parsed route safe: unknown or coming-soon series -> home, bad episode number -> 0. */
+/* Make a parsed route safe: unknown series -> home, bad episode number -> 0. */
 function validate(r) {
   if (r.screen === 'home') return r;
   const s = getSeries(r.sid);
@@ -60,13 +60,17 @@ function apply(r) {
 /* ---------------- user actions (UI first, inside the tap, then history) ---------------- */
 const playerRoute = () => ({ screen: 'player', sid: S.sid, ep: S.ep });
 
+/* A tap on a home button is a user gesture, so playback may start with sound. */
+const soundOn = () => { if (S.muted) { S.muted = false; player.setMuted(false); } };
+
 const nav = {
-  playSeries(sid) {                       // rail card / "Watch Wichita Lineman": straight into EP 01
+  playSeries(sid) {                       // "Watch All 10 Episodes": EP 01 full screen, swipe up through all
+    soundOn();
     uiPlayer(sid, 0);
     R.push({ screen: 'player', sid, ep: 0 });
   },
-  playTrailer(sid) {                      // featured trailer caption: full screen, with sound (this tap allows it)
-    if (S.muted) { S.muted = false; home.syncMute(); player.setMuted(false); }
+  playTrailer(sid) {                      // "Watch Trailer": full screen with sound; swipe up = EP 01
+    soundOn();
     uiPlayer(sid, -1);
     R.push({ screen: 'player', sid, ep: -1 });
   },
@@ -93,7 +97,7 @@ const nav = {
     else R.back(r, () => R.replace(r));   // [home, player, sheet] -> [home, player(ep)]
   },
   episodeChanged() { R.replace(playerRoute()); },
-  home() {                                // "Back to home" on the end screen
+  home() {                                // the trailer ended (after EP 10, or opened from home)
     uiHome();
     R.back({ screen: 'home' });
   },
@@ -115,16 +119,13 @@ async function boot() {
   home.init({
     onOpenSeries: nav.openSeriesFromHome,
     onPlaySeries: nav.playSeries,
-    onPlayTrailer: nav.playTrailer,
-    onMuteChange: () => player.setMuted(S.muted),
-    onForcedMute: () => { S.muted = true; home.renderMute(); player.setMuted(true); }
+    onPlayTrailer: nav.playTrailer
   });
   player.init({
     onEpisode: nav.episodeChanged,
     onHome: nav.home,
     onLogo: nav.openSeriesFromPlayer,
-    onForcedMute: () => { S.muted = true; home.renderMute(); },
-    onMuteChange: () => home.syncMute()
+    onForcedMute: () => { S.muted = true; }
   });
   sheet.init({ onClose: nav.closeSheet, onPlay: nav.playFromSheet });
   R.onRoute(apply);
@@ -152,7 +153,7 @@ async function boot() {
   });
 
   (function frame() {
-    if (!document.hidden) { if (player.isOn()) player.tick(); else home.tick(); }
+    if (!document.hidden && player.isOn()) player.tick();
     requestAnimationFrame(frame);
   })();
 }

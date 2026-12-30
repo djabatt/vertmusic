@@ -4,7 +4,7 @@
 import { S } from './state.js';
 import { getSeries } from './data.js';
 import { markWatched, getFlag, setFlag } from './progress.js';
-import { preloadVideo, preloadImage } from './preload.js';
+import { preloadVideo } from './preload.js';
 import { attachPager } from './gestures.js';
 import { $, esc, I, setImg, tryPlay, reducedMotion, epLabel } from './ui.js';
 
@@ -24,12 +24,15 @@ const TITLE_MS = 2000;
 
 export const isOn = () => player.classList.contains('on');
 const series = () => getSeries(S.sid);
-/* Item at position i: -1 is the trailer (only when the session started from it), else an episode. */
-const minEp = () => (S.intro && series() && series().trailer ? -1 : 0);
+/* Item at position i: -1 is the trailer, else an episode. The trailer sits above EP 01 when the
+   session reached it (Watch Trailer, or after the last episode); "Watch All" starts at EP 01 with
+   nothing above it. */
+const hasTrailer = () => !!(series() && series().trailer);
+const minEp = () => (S.intro && hasTrailer() ? -1 : 0);
 function item(i) {
   const s = series();
   if (!s || i < minEp() || i >= s.episodes.length) return null;
-  if (i === -1) return { title: 'Vertical Music', label: 'TRAILER', video: s.trailer.video, thumb: s.trailer.thumb, start: s.trailer.start };
+  if (i === -1) return { title: 'Vertical Music', label: 'TRAILER', video: s.trailer.video, start: s.trailer.start };
   return { ...s.episodes[i], label: epLabel(i + 1) };
 }
 
@@ -91,21 +94,21 @@ function updateArrows() {
 /* ---------- episode loading ---------- */
 function loadEp(autoplay) {
   const s = series(), e = item(S.ep);
-  hideEnd();
   stage.classList.remove('failed');
   stage.classList.add('loading');
   prog.style.width = '0';
 
-  if (e.thumb) pv.poster = e.thumb; else pv.removeAttribute('poster');
+  pv.removeAttribute('poster');
   pv.src = e.video;
   pv.muted = S.muted;
   if (e.start) pv.addEventListener('loadedmetadata', () => { if (pv.currentTime < e.start) pv.currentTime = e.start; }, { once: true });
   if (autoplay) tryPlay(pv, forcedMute); else setPP(false);
 
-  setImg($('plAmb'), e.thumb);
+  /* no per-episode thumbnails: the panes that slide in and the desktop glow use the series cover */
+  setImg($('plAmb'), s.cover);
   const pe = item(S.ep - 1), ne = item(S.ep + 1);
-  setImg($('paneP'), pe && pe.thumb);
-  setImg($('paneN'), ne && ne.thumb);
+  setImg($('paneP'), pe && s.cover);
+  setImg($('paneN'), (ne || afterLast()) && s.cover);
 
   $('plLogo').textContent = s.title;
   updateArrows();
@@ -113,15 +116,20 @@ function loadEp(autoplay) {
   $('plLogo').setAttribute('aria-label', `Open ${s.title} series page`);
   showTitle();
 
-  if (ne) { preloadVideo(ne.video); preloadImage(ne.thumb); }
-  if (pe) preloadImage(pe.thumb);
+  if (ne) preloadVideo(ne.video);
+  else if (afterLast()) preloadVideo(s.trailer.video);   // the trailer follows the last episode
 }
 
-/* Animated change of episode (swipe, wheel, keys, auto-next). */
-function slide(dir) {
+/* On the last episode with a trailer: the trailer comes next (when it ends). */
+const afterLast = () => { const s = series(); return !!(s && hasTrailer() && S.ep === s.episodes.length - 1); };
+
+/* Animated change of episode (swipe, wheel, keys, auto-next). "to" overrides the target
+   (the trailer after the last episode slides in from below like a next episode). */
+function slide(dir, to) {
   const s = series();
   if (!s || busy) return;
-  const t = S.ep + dir;
+  if (to === -1) S.intro = true;
+  const t = to ?? S.ep + dir;
   if (!item(t)) { setTrack(0, true); stage.classList.remove('drag'); return; }
   busy = true;
   pv.pause();
@@ -146,35 +154,20 @@ function slide(dir) {
   setTrack(-dir * stage.clientHeight, true);
 }
 
+/* Next item. When a video ends: an episode is marked watched; after the last episode the trailer
+   plays; when the trailer ends the viewer goes back home. */
 export function next(fromEnd) {
   const s = series();
   if (!s) return;
   if (fromEnd && S.ep >= 0) markWatched(s.slug, S.ep);
+  if (fromEnd && S.ep === -1) { cb.onHome && cb.onHome(); return; }
+  if (fromEnd && afterLast()) { slide(1, -1); return; }
   if (item(S.ep + 1)) slide(1);
-  else if (fromEnd) showEnd();
-}
-
-/* ---------- end of the series: Coming Soon screen over the blurred last frame ---------- */
-const isEnded = () => stage.classList.contains('ended');
-function showEnd() {
-  clearTimeout(hintT);
-  $('swHint').classList.remove('show');
-  epTitle.classList.remove('show');
-  hideSoundHint();
-  const bg = $('endBg'), cover = series() && series().cover;
-  if (cover) { bg.src = cover; bg.hidden = false; } else bg.hidden = true;
-  stage.classList.add('ended');
-  $('endCard').setAttribute('aria-hidden', 'false');
-  $('endAgain').focus({ preventScroll: true });
-}
-function hideEnd() {
-  stage.classList.remove('ended');
-  $('endCard').setAttribute('aria-hidden', 'true');
+  else if (fromEnd) cb.onHome && cb.onHome();      // last episode and no trailer
 }
 
 /* A change of episode the viewer asked for (swipe, wheel, keys, arrows): also retires the hint. */
 export function step(dir) {
-  if (isEnded()) return;
   learnedSwipe();
   if (dir > 0) next(false); else prev();
 }
@@ -186,7 +179,7 @@ export function prev() {
 
 /* Tap / Space: toggle playback and bring the controls up. */
 export function toggle() {
-  if (stage.classList.contains('failed') || isEnded()) return;
+  if (stage.classList.contains('failed')) return;
   pv.paused ? tryPlay(pv, forcedMute) : pv.pause();
   revealUI(UI_AFTER_TAP);
 }
@@ -217,7 +210,6 @@ export function close() {
   clearTimeout(uiT);
   clearTimeout(hintT);
   $('swHint').classList.remove('show');
-  hideEnd();
   player.classList.remove('on');
   player.setAttribute('aria-hidden', 'true');
   S.sid = null;
@@ -250,7 +242,7 @@ function toggleSound() {
   S.muted = !S.muted;
   pv.muted = S.muted;
   renderMute();
-  if (!S.muted && pv.paused && !stage.classList.contains('failed') && !stage.classList.contains('ended')) tryPlay(pv, forcedMute);
+  if (!S.muted && pv.paused && !stage.classList.contains('failed')) tryPlay(pv, forcedMute);
   revealUI(UI_AFTER_TAP);
   cb.onMuteChange && cb.onMuteChange();
 }
@@ -283,7 +275,7 @@ export function init(callbacks) {
 
   attachPager({
     hit: $('plHit'), stage,
-    isBusy: () => busy || isEnded(),
+    isBusy: () => busy,
     canGo: dir => !!item(S.ep + dir),
     dragStart: () => stage.classList.add('drag'),
     move: dy => setTrack(dy, false),
@@ -293,8 +285,6 @@ export function init(callbacks) {
     wheel: dir => step(dir)
   });
   $('plSnd').addEventListener('click', toggleSound);
-  $('endAgain').addEventListener('click', () => { show(0); cb.onEpisode && cb.onEpisode(); });
-  $('endHome').addEventListener('click', () => cb.onHome && cb.onHome());
   $('plTfs').addEventListener('click', () => { if (S.muted) toggleSound(); });
   renderMute();
   $('plUp').addEventListener('click', () => step(-1));

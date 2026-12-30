@@ -25,18 +25,17 @@
   .weight{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);margin:22px 0 10px}
   .label{display:block;font-size:10px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--cyan)}
   /* 1. series title */
-  .title{padding:18px;border-radius:16px;background:radial-gradient(120% 90% at 30% 0%,#1A2740,#070A12 75%);display:flex;flex-direction:column;gap:6px}
-  .title b{font-size:40px;line-height:1.05;font-weight:inherit}
-  .title em{font-style:normal;font-size:14px;letter-spacing:.04em;color:rgba(255,255,255,.75)}
-  /* 2. home caption */
-  .cap{margin-top:12px;padding:18px;border-radius:16px;background:linear-gradient(180deg,#1A2333,#05070D);display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-  .cap img{height:30px;width:auto}
-  .cap h2{margin:0;font-size:26px;line-height:1.15;font-weight:inherit}
-  .cap button{font:inherit;font-size:14px;font-weight:500;height:44px;padding:0 18px;border:0;border-radius:14px;background:var(--grad);color:#04121F}
+  .title{padding:22px 18px;border-radius:16px;background:radial-gradient(120% 90% at 30% 0%,#1A2740,#070A12 75%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+  .title b{font-size:32px;line-height:1.08;font-weight:inherit;letter-spacing:.14em;text-transform:uppercase}
+  .title span{font-size:15px;color:#E8EDF4}
+  .title em{font-style:normal;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+  /* 2. home buttons */
+  .cap{margin-top:12px;padding:18px;border-radius:16px;background:linear-gradient(180deg,#1A2333,#05070D);display:flex;flex-direction:column;gap:10px}
+  .cap button{font:inherit;font-size:16px;font-weight:500;min-height:54px;border:0;border-radius:16px;background:#fff;color:#05070D}
+  .cap button.primary{background:var(--grad);color:#04121F}
+  .cap a{align-self:center;font-size:13px;color:rgba(255,255,255,.72);text-decoration:underline;text-underline-offset:4px}
   /* 3. episode row */
-  .row{margin-top:12px;display:flex;align-items:center;gap:14px;padding:10px;border-radius:16px;background:linear-gradient(90deg,rgba(10,132,245,.18),rgba(10,132,245,.03));box-shadow:inset 0 0 0 1px rgba(127,192,250,.3)}
-  .row .t{width:56px;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:var(--panel);flex:none}
-  .row .t img{width:100%;height:100%;object-fit:cover;display:block}
+  .row{margin-top:12px;display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:16px;background:linear-gradient(90deg,rgba(10,132,245,.18),rgba(10,132,245,.03));box-shadow:inset 0 0 0 1px rgba(127,192,250,.3)}
   .row b{display:block;font-size:15px;font-weight:inherit;margin-top:2px}
   .row p{margin:2px 0 0;font-size:12px;color:var(--mute);line-height:1.4}
   .w300{font-weight:300}.w400{font-weight:400}
@@ -49,19 +48,17 @@
   <picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt="Vertical Music" width="640" height="265"></picture>
   <h1>Font options</h1>
   <p>Three thin, rounded geometric sans faces for the watch portal, each shown in Light and Regular on the
-     Wichita Lineman title, the home caption and an episode row. The portal currently uses Outfit.</p>
+     Wichita Lineman title, the home buttons and an episode row. The portal currently uses Outfit.</p>
 </header>
 <main class="grid" id="grid"></main>
-<footer>Episode titles and descriptions are placeholders.</footer>
+<footer>Sample text from the portal.</footer>
 <script>
   const fonts = [['outfit', 'Outfit'], ['dm', 'DM Sans'], ['jost', 'Jost']];
   const block = w => `
     <div class="weight">${w === 300 ? 'Light 300' : 'Regular 400'}</div>
-    <div class="title w${w}"><span class="label">One song. Ten episodes.</span><b>Wichita Lineman</b><em>Jimmy Webb</em></div>
-    <div class="cap w${w}"><picture><source srcset="assets/img/vm-logo.webp" type="image/webp"><img src="assets/img/vm-logo.png" alt=""></picture>
-      <h2>Every Song Tells a Story.</h2><button>Watch Wichita Lineman</button></div>
-    <div class="row w${w}"><span class="t"><img src="series/wichita-lineman/thumbs/ep01.jpg" alt=""></span>
-      <span><span class="label">EP 01</span><b>Up the Pole</b><p>Ray climbs into a stormy sky to fix a line no one else will touch.</p></span></div>`;
+    <div class="title w${w}"><b>Wichita Lineman</b><span>One song. Ten episodes.</span><em>Jimmy Webb</em></div>
+    <div class="cap w${w}"><button class="primary">Watch Trailer</button><button>Watch All 10 Episodes</button><a>Episodes</a></div>
+    <div class="row w${w}"><span><span class="label">EP 01 · 1:37</span><b>Get Up</b><p>Back on the job after a fall, Ray hears his wife calling his name.</p></span></div>`;
   document.getElementById('grid').innerHTML = fonts.map(([cls, name]) =>
     `<section class="col ${cls}"><div class="name"><b>${name}</b><span>${cls === 'outfit' ? 'current' : 'option'}</span></div>${block(300)}${block(400)}</section>`).join('');
 </script>

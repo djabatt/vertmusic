@@ -39,9 +39,10 @@ const SITE_URL = (process.env.SITE_URL || 'https://vertical-music-watch.pages.de
 const MAX_FILE = 25e6;   // bytes; Cloudflare Pages refuses files over 25 MiB, keep a margin
 
 const SERIES_KEYS = ['title', 'slug', 'artist', 'genre', 'accent', 'order', 'status', 'featured',
-  'featuredVideo', 'featuredStart', 'trailer', 'trailerStart', 'logo', 'cover', 'coverFrame', 'ogFocus', 'credit', 'label', 'episodes'];
-const EPISODE_KEYS = ['title', 'video', 'thumb', 'thumbAt', 'duration', 'description'];
-const STATUSES = ['live', 'coming-soon'];
+  'trailer', 'trailerStart', 'homeBackground', 'logo', 'cover', 'coverFrame', 'ogFocus', 'credit', 'label', 'episodes'];
+const EPISODE_KEYS = ['title', 'video', 'duration', 'description'];
+const STATUSES = ['live', 'draft'];          // draft = not shown anywhere
+const BACKGROUNDS = ['cover', 'trailer'];    // home background
 
 const errors = [];
 const warnings = [];
@@ -69,7 +70,7 @@ function probeDuration(file) {
   }
 }
 
-/* A file inside the series folder (logo, cover, thumbs). Returns the site-relative URL or null. */
+/* A file inside the series folder (logo, cover). Returns the site-relative URL or null. */
 function seriesAsset(slug, rel, where, field, required) {
   if (rel == null) return null;
   if (!isStr(rel)) { err(where, `"${field}" must be a file name`); return null; }
@@ -124,13 +125,12 @@ function readSeries(folder) {
   if (fm.order != null && !Number.isFinite(fm.order)) err(where, '"order" must be a number');
   if (fm.accent != null && !/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(String(fm.accent))) err(where, '"accent" must be a hex colour like "#F3D9A4" (in quotes)');
   if (fm.featured != null && typeof fm.featured !== 'boolean') err(where, '"featured" must be true or false');
-  if (fm.featuredStart != null && !(Number.isFinite(fm.featuredStart) && fm.featuredStart >= 0)) err(where, '"featuredStart" must be a number of seconds');
+  if (fm.homeBackground != null && !BACKGROUNDS.includes(fm.homeBackground)) err(where, `"homeBackground" must be one of: ${BACKGROUNDS.join(', ')}`);
   if (fm.coverFrame != null && !(fm.coverFrame && Number.isInteger(fm.coverFrame.episode) && Number.isFinite(fm.coverFrame.time)))
     err(where, '"coverFrame" must look like { episode: 9, time: 12.5 }');
   if (fm.ogFocus != null && !(Number.isFinite(fm.ogFocus) && fm.ogFocus >= 0 && fm.ogFocus <= 1)) err(where, '"ogFocus" must be a number from 0 (top) to 1 (bottom)');
   for (const k of ['credit', 'label']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
   if (fm.trailerStart != null && !(Number.isFinite(fm.trailerStart) && fm.trailerStart >= 0)) err(where, '"trailerStart" must be a number of seconds');
-  if (fm.trailer != null && fm.featuredVideo != null) err(where, 'use either "trailer" or "featuredVideo", not both');
   for (const k of ['artist', 'genre']) if (fm[k] != null && !isStr(fm[k])) err(where, `"${k}" must be text`);
 
   const description = paragraphs(parsed.content);
@@ -149,12 +149,8 @@ function readSeries(folder) {
     for (const k of Object.keys(e)) if (!EPISODE_KEYS.includes(k)) warn(ew, `unknown field "${k}" (typo?)`);
     if (!isStr(e.title)) err(ew, '"title" is required');
     if (e.description != null && !isStr(e.description)) err(ew, '"description" must be text');
-    if (e.thumbAt != null && !(Number.isFinite(e.thumbAt) && e.thumbAt >= 0)) err(ew, '"thumbAt" must be a number of seconds');
     const video = mediaUrl(slug, e.video, ew, 'video');
 
-    const thumb = e.thumb != null
-      ? seriesAsset(slug, e.thumb, ew, 'thumb', false)
-      : (fs.existsSync(path.join(SERIES_DIR, slug, 'thumbs', `ep${pad(n)}.jpg`)) ? `series/${slug}/thumbs/ep${pad(n)}.jpg` : null);
 
     let duration = null;
     if (e.duration != null) {
@@ -166,38 +162,27 @@ function readSeries(folder) {
     if (duration == null && e.duration == null) warn(ew, 'no duration (add "duration:" or install ffprobe)');
 
     return { n, title: isStr(e.title) ? e.title.trim() : '', description: isStr(e.description) ? e.description.trim() : '',
-      video: video.url, thumb, duration, thumbAt: e.thumbAt ?? null };
+      video: video.url, duration };
   }).filter(Boolean);
-
-  const noThumb = episodes.filter(e => !e.thumb).length;
-  if (noThumb) warn(where, `${noThumb} episode(s) without a thumbnail (run: npm run thumbs)`);
 
   const logo = seriesAsset(slug, fm.logo, where, 'logo', true);
   const og = fs.existsSync(path.join(SERIES_DIR, slug, 'og.jpg')) ? `series/${slug}/og.jpg` : null;
   let cover = fm.cover != null ? seriesAsset(slug, fm.cover, where, 'cover', true)
     : (fs.existsSync(path.join(SERIES_DIR, slug, 'cover.jpg')) ? `series/${slug}/cover.jpg` : null);
-  if (!cover && episodes[0] && episodes[0].thumb) cover = episodes[0].thumb;
+  if (!cover && status === 'live') warn(where, 'no cover image (add cover.jpg, or coverFrame + npm run cover)');
 
-  /* Featured video on the home page. Default: episode 1 (skipping featuredStart seconds).
-     "trailer: trailer.mp4" plays <MEDIA_BASE>/trailer/trailer.mp4 instead, with episode 1 as the
-     fallback: at build time when the file is missing locally, and in the browser if it fails to load. */
-  const ep1 = episodes[0] ? { video: episodes[0].video, start: fm.featuredStart || 0 } : null;
-  let feat = ep1, featuredFallback = null, trailer = null;
-  if (fm.featuredVideo != null) {
-    feat = { video: mediaUrl(slug, fm.featuredVideo, where, 'featuredVideo').url, start: fm.featuredStart || 0 };
-  } else if (fm.trailer != null) {
+  /* Trailer: "trailer: trailer.mp4" = <MEDIA_BASE>/trailer/trailer.mp4. It is the "Watch Trailer"
+     button on the home page, plays after the last episode, and can be the home background
+     ("homeBackground: trailer"). Missing locally at build time: no trailer (the button is hidden). */
+  let trailer = null;
+  if (fm.trailer != null) {
     if (!isStr(fm.trailer)) err(where, '"trailer" must be a file name, e.g. trailer.mp4');
     else {
       const clean = posix(fm.trailer).replace(/^\/+/, '');
       const url = isUrl(clean) ? clean : `${MEDIA_BASE}/trailer/${clean}`;
       const missing = !isUrl(clean) && !MEDIA_IS_URL && !fs.existsSync(path.join(ROOT, MEDIA_BASE, 'trailer', clean));
-      if (missing) note(where, `trailer not found at ${MEDIA_BASE}/trailer/${clean}; featured uses episode 1`);
-      else {
-        const thumb = fs.existsSync(path.join(SERIES_DIR, slug, 'thumbs', 'trailer.jpg')) ? `series/${slug}/thumbs/trailer.jpg` : null;
-        trailer = { video: url, start: fm.trailerStart || 0, thumb };
-        feat = { video: url, start: trailer.start };
-        featuredFallback = ep1;
-      }
+      if (missing) warn(where, `trailer not found at ${MEDIA_BASE}/trailer/${clean} (run: npm run encode); no "Watch Trailer" button`);
+      else trailer = { video: url, start: fm.trailerStart || 0 };
     }
   }
 
@@ -209,7 +194,7 @@ function readSeries(folder) {
     label: fm.label || null, credit: fm.credit || null, coverFrame: fm.coverFrame || null, ogFocus: fm.ogFocus ?? null,
     logo, cover, og, description,
     totalDuration: durations.length && durations.every(d => d != null) ? durations.reduce((a, b) => a + b, 0) : null,
-    featuredVideo: feat ? feat.video : null, featuredStart: feat ? feat.start : 0, featuredFallback, trailer,
+    trailer, homeBackground: fm.homeBackground || 'cover',
     episodes
   };
 }
@@ -249,10 +234,9 @@ function ver(url) {
   return fs.existsSync(abs) ? `${url}?v=${fileHash(abs)}` : url;
 }
 function versionSeries(s) {
-  for (const k of ['logo', 'cover', 'og', 'featuredVideo']) s[k] = ver(s[k]);
-  if (s.featuredFallback) s.featuredFallback.video = ver(s.featuredFallback.video);
-  if (s.trailer) { s.trailer.video = ver(s.trailer.video); s.trailer.thumb = ver(s.trailer.thumb); }
-  for (const e of s.episodes) { e.video = ver(e.video); e.thumb = ver(e.thumb); }
+  for (const k of ['logo', 'cover', 'og']) s[k] = ver(s[k]);
+  if (s.trailer) s.trailer.video = ver(s.trailer.video);
+  for (const e of s.episodes) e.video = ver(e.video);
 }
 
 /* One hash for everything under assets/ : HTML, CSS and JS point at assets/...?v=<it>, and every
@@ -315,7 +299,7 @@ const series = folders.map(readSeries).filter(Boolean)
 
 const live = series.filter(s => s.status === 'live');
 const featuredList = series.filter(s => s.featured);
-for (const s of featuredList) if (s.status !== 'live') err(`series/${s.slug}`, 'a coming-soon series cannot be featured');
+for (const s of featuredList) if (s.status !== 'live') err(`series/${s.slug}`, 'a draft series cannot be featured');
 if (featuredList.length > 1) err('series/', `only one series can be featured, found: ${featuredList.map(s => s.slug).join(', ')}`);
 let featured = featuredList.length === 1 ? featuredList[0].slug : null;
 if (!featured && live.length) { featured = live[0].slug; warn('series/', `no series has "featured: true", using "${featured}"`); }
@@ -331,7 +315,7 @@ if (errors.length) {
 for (const s of series) versionSeries(s);
 const data = { mediaBase: MEDIA_BASE, featured, series };
 fs.writeFileSync(OUT_JSON, JSON.stringify(data, null, 2) + '\n');
-console.log(`series.json: ${live.length} live, ${series.length - live.length} coming soon, featured "${featured}", ` +
+console.log(`series.json: ${live.length} live, ${series.length - live.length} draft, featured "${featured}", ` +
   `${series.reduce((a, s) => a + s.episodes.length, 0)} episodes, media from "${MEDIA_BASE}"` +
   (warnings.length ? ` (${warnings.length} warning(s))` : ''));
 
@@ -382,7 +366,6 @@ if (WANT_DIST) {
     for (const s of series) {
       for (const e of s.episodes) urls.add(e.video);
       if (s.trailer) urls.add(s.trailer.video);
-      if (s.featuredVideo) urls.add(s.featuredVideo);
     }
     for (const u of urls) {
       if (!u || isUrl(u)) continue;

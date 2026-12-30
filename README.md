@@ -20,47 +20,56 @@ Episode videos are not in Git. For local work, put them in `media/<series-slug>/
 To test on a phone, connect it to the same Wi-Fi and open `http://<your-computer-IP>:3000`.
 Always check swipe and sound on a real iPhone.
 
+## What the viewer sees
+
+- **Home:** one screen, no scrolling. The series cover (or the trailer, muted on loop, with
+  `homeBackground: trailer`) behind a dark gradient, the series title, and two big buttons:
+  **Watch Trailer** (full screen, with sound) and **Watch All 10 Episodes** (EP 01, swipe up through
+  all ten). A small **Episodes** link opens the episode list. The background does nothing when tapped.
+- **Player:** swipe up for the next episode, down for the previous one. A one-time "Swipe up for next
+  episode" hint is the only instruction. After EP 10 the trailer plays; when the trailer ends the
+  viewer is back home. From the trailer, swipe up goes to EP 01.
+- **Episodes page:** cover, description, Play / Continue, and the list of episodes (no thumbnails).
+
 ## Add or change a series
 
-1. Create a folder `series/<slug>/`. Use lowercase letters, numbers and dashes, e.g. `series/sunny/`.
+1. Create a folder `series/<slug>/`. Use lowercase letters, numbers and dashes.
 2. Add a `series.md` like this:
 
    ```md
    ---
-   title: Sunny
-   artist: Bobby Hebb          # optional, shown above the title
-   genre: Music vertical       # optional
-   accent: "#FFC94D"           # optional colour for the title lockup (keep the quotes)
-   order: 2                    # position in the series rail
-   status: live                # live | coming-soon
-   featured: false             # exactly one live series is featured on the home page
-   logo: logo.svg              # optional, file in this folder; otherwise the title is set in type
-   cover: cover.jpg            # optional, defaults to cover.jpg, then the first episode thumbnail
+   title: Wichita Lineman
+   label: One song. Ten episodes.   # optional line under the title
+   artist: Jimmy Webb               # optional, the songwriter
+   genre: Drama                     # optional
+   order: 1
+   status: live                     # live | draft (draft = not shown)
+   featured: true                   # exactly one live series is featured on the home page
+   credit: Commissioned by Primary Wave   # optional, on the episodes page
+   trailer: trailer.mp4             # optional: <MEDIA_BASE>/trailer/trailer.mp4
+   homeBackground: cover            # cover | trailer
+   coverFrame: { episode: 8, time: 70 }   # the frame npm run cover turns into cover.jpg + og.jpg
+   ogFocus: 0.2                     # where the 1200x630 link-preview crop sits (0 top, 1 bottom)
+   logo: logo.png                   # optional series logo (PNG/SVG in this folder); otherwise the title is text
+   cover: cover.jpg                 # optional, defaults to cover.jpg
    episodes:
-     - title: Sunny
-       video: ep01.mp4         # file name under MEDIA_BASE/<slug>/, or a full https:// URL
-       duration: 98            # seconds, optional
-       description: One line shown in the episode list.
+     - title: "Get Up"
+       video: ep01.mp4              # file name under MEDIA_BASE/<slug>/, or a full https:// URL
+       duration: 97                 # seconds, optional
+       description: "One line shown in the episode list."
    ---
    The series description goes here, below the closing line. Blank lines start new paragraphs.
    ```
 
-   Optional for the featured series:
-   - `trailer: trailer.mp4` plays `<MEDIA_BASE>/trailer/trailer.mp4` on the home page
-     (`trailerStart:` seconds to skip). If the trailer is missing locally at build time, or
-     fails to load in the browser, episode 1 plays instead.
-   - `featuredStart: 7.5` sets the seconds to skip when episode 1 is featured (e.g. a logo intro).
-   - `featuredVideo: some.mp4` plays a different file from the series folder (instead of `trailer`).
-
-3. Upload the videos to the media bucket under `<slug>/` (locally: `media/<slug>/`).
-4. Run `npm run thumbs` to make the episode thumbnails (`series/<slug>/thumbs/epNN.jpg`, first
-   visible frame). This needs [ffmpeg](https://ffmpeg.org/) installed.
+3. Put the master files in `media/originals/` and run `npm run encode` (web encodes into
+   `media/<slug>/` and `media/trailer/`; the originals are only read).
+4. Run `npm run cover` to make `cover.jpg` and `og.jpg` from `coverFrame`. This needs
+   [ffmpeg](https://ffmpeg.org/) installed.
 5. Run `npm run data` (or `npm run dev`) and fix anything it reports. Errors stop the build;
    warnings don't.
 6. Commit, then run `npm run deploy` (see Deploy below).
 
-Videos must contain no burned-in titles; all text comes from `series.md`. Encode as H.264 + AAC MP4,
-9:16 (540×960 or 720×1280), with `-movflags +faststart` so playback starts before the whole file downloads.
+Episode videos should contain no burned-in titles; all text comes from `series.md`.
 
 ## Scripts
 
@@ -68,9 +77,9 @@ Videos must contain no burned-in titles; all text comes from `series.md`. Encode
 |---|---|
 | `npm run dev` | Build `series.json` and serve the repo at port 3000 |
 | `npm run data` | Build and validate `series.json` only |
-| `npm run thumbs` | Make missing episode thumbnails with ffmpeg (`node tools/thumbs.js --force` remakes all) |
+| `npm run cover` | Make the series `cover.jpg` and `og.jpg` with ffmpeg (`node tools/thumbs.js --force` remakes them) |
 | `npm run build` | Build `series.json` and assemble the deployable `dist/` folder (prints file count and size) |
-| `npm run encode` | Web encodes from `media/originals/` (only read) into `media/<slug>/` |
+| `npm run encode` | Web encodes from `media/originals/` (only read) into `media/<slug>/` and `media/trailer/` (720×1280 H.264, < 24 MB each; `--force` redoes all) |
 | `npm run serve:dist` | Serve `dist/` at port 3001, to check the production build locally |
 | `npm run deploy` | Build `dist/` and upload it to Cloudflare Pages as production (`wrangler pages deploy … --branch main`) |
 
@@ -82,7 +91,7 @@ Videos must contain no burned-in titles; all text comes from `series.md`. Encode
    makes a preview deploy).
 
 What goes into `dist/`: the pages, `series.json`, `_headers`, `manifest.webmanifest`, `assets/`,
-the images in `series/` (thumbs, cover, link-preview image) and the encoded videos that
+the images in `series/` (cover and link-preview image) and the encoded videos that
 `series.json` points at (`media/<slug>/`, `media/trailer/`). Never `media/originals`, `series.md`,
 `CLAUDE.md`, PDFs or the prototype. The build fails if any file is 25 MB or more (Pages limit).
 
@@ -125,7 +134,7 @@ assets/js/
   router.js    URL <-> screen, History API
   data.js      loads series.json
   state.js     shared state (sound, current series/episode)
-  home.js      featured video, series rail
+  home.js      home screen (background, title, Watch Trailer / Watch All buttons)
   player.js    full-screen player (one <video> reused for every episode)
   gestures.js  swipe / tap / wheel for the player
   preload.js   preloads the next episode
@@ -134,7 +143,7 @@ assets/js/
   ui.js        helpers, icons, series logo markup
 tools/
   build.js     series/*/series.md -> series.json (+ dist/)
-  thumbs.js    episode thumbnails, series cover and link-preview image (og.jpg) with ffmpeg
+  thumbs.js    series cover and link-preview image (og.jpg) with ffmpeg
   encode.js    web encodes of the originals
 _headers               Cloudflare Pages headers (cache, noindex)
 functions/media/       Pages Function: byte-range video serving for /media/*
