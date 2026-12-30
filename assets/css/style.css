@@ -128,7 +128,22 @@ img:not([src]),img[src=""]{visibility:hidden}
 .eptitle.show{opacity:1;transform:none}
 .eptitle small{display:block;font-size:11px;font-weight:500;color:var(--cyan);letter-spacing:.18em;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 .eptitle b{display:block;margin-top:2px;font-size:18px;font-weight:300;letter-spacing:.01em;text-shadow:0 2px 14px rgba(0,0,0,.55)}
-.stage .prog{bottom:env(safe-area-inset-bottom)}
+/* seek bar: a 36 px touch area above the home indicator; the visible line stays 3 px until it is used.
+   It sits over the swipe layer (.hit), so a press on it never starts a swipe or a tap-to-pause, and
+   under the sound button (z 7). */
+.seek{position:absolute;left:0;right:0;bottom:env(safe-area-inset-bottom);height:36px;z-index:6;touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.seek .prog{top:auto;bottom:0;transition:height .15s,bottom .15s}
+.seek .prog i{position:relative}
+.seek .knob{position:absolute;right:-8px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.45);transform:scale(0);transition:transform .15s}
+.seektime{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);padding:4px 10px;border-radius:999px;background:rgba(5,7,13,.45);
+  font-size:15px;font-weight:500;letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5);opacity:0;transition:opacity .15s;pointer-events:none}
+.seektime span{color:rgba(255,255,255,.6)}
+.seek:hover .prog{height:5px}
+.stage.scrubbing .seek .prog{height:6px;bottom:6px}   /* lifted so the whole handle shows */
+.stage.scrubbing .seek .knob{transform:scale(1)}
+.stage.scrubbing .seektime{opacity:1}
+/* while scrubbing: no play button, no title, no swipe hint over the frame */
+.stage.scrubbing .pp,.stage.scrubbing .eptitle,.stage.scrubbing .swhint{opacity:0!important}
 .spin{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:var(--cyan);z-index:6;animation:sp .8s linear infinite;display:none}
 .stage.loading .spin{display:block}
 .stage.failed .spin,.stage.failed .pp{display:none}
@@ -159,7 +174,7 @@ img:not([src]),img[src=""]{visibility:hidden}
 .vmsg{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);z-index:6;text-align:center;font-size:14px;color:#C5CDDA;display:none;pointer-events:none}
 .vmsg b{display:block;font-size:16px;color:#fff;margin-bottom:4px}
 .stage.failed .vmsg{display:block}
-@media (min-width:760px){.player .amb{display:block}.stage{margin:auto;height:100svh;width:auto;aspect-ratio:9/16;max-width:100vw}.stage .prog{bottom:0}}
+@media (min-width:760px){.player .amb{display:block}.stage{margin:auto;height:100svh;width:auto;aspect-ratio:9/16;max-width:100vw}.stage .seek{bottom:0}}
 
 /* Preload element for the next episode. Kept rendered (display:none makes browsers skip loading it)
    but moved off-screen and made invisible. */

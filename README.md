@@ -31,7 +31,11 @@ Always check swipe and sound on a real iPhone.
   (`homeLoopEnd` in series.md).
 - **Player:** tap an episode on the episodes page to play it, then swipe up for the next episode, down
   for the previous one, without going back to the list. Back (or Esc, or the series logo top left)
-  returns to the list with that episode highlighted; Back from the list goes home. A one-time "Swipe up for next
+  returns to the list with that episode highlighted; Back from the list goes home.
+  The thin line at the bottom is a seek bar (36 px touch area above the home indicator): drag it
+  to scrub (the video pauses, the frame follows, "0:42 / 1:36" shows), release to jump there and
+  keep playing; a tap jumps straight there. A press on the bar never swipes or pauses. On desktop,
+  ←/→ seek 5 s. A one-time "Swipe up for next
   episode" hint is the only instruction. After EP 10 the trailer plays; when the trailer ends the
   viewer is back home. From the trailer, swipe up goes to EP 01.
 - **Episodes page:** cover with the series logo over it, description, Play / Continue, and the list of episodes, each with a

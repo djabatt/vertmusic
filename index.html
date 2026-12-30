@@ -82,7 +82,10 @@
     <div class="swhint" id="swHint" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg><span>Swipe up for next episode</span></div>
     <div class="arrows"><button id="plUp" aria-label="Previous episode"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button><button id="plDown" aria-label="Next episode"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
     <div class="sndbox"><span class="tfs" id="plTfs" role="button" tabindex="-1">Tap for sound</span><button class="snd round glass" id="plSnd" aria-label="Turn sound on"></button></div>
-    <div class="prog"><i id="plProg"></i></div>
+    <div class="seek" id="plSeek" role="slider" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+      <span class="seektime" id="plSeekTime" aria-hidden="true"></span>
+      <div class="prog"><i id="plProg"><b class="knob"></b></i></div>
+    </div>
   </div>
 </div>
 

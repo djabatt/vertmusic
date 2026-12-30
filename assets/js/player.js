@@ -96,6 +96,7 @@ function loadEp(autoplay) {
   const s = series(), e = item(S.ep);
   stage.classList.remove('failed');
   stage.classList.add('loading');
+  if (scrub) { clearTimeout(scrub.trail); scrub = null; stage.classList.remove('scrubbing'); }   // episode changed mid-scrub
   prog.style.width = '0';
 
   pv.removeAttribute('poster');
@@ -254,8 +255,78 @@ function toggleSound() {
 function forcedMute() { cb.onForcedMute && cb.onForcedMute(); renderMute(); soundHint(); }
 
 export function tick() {
-  if (pv.duration) prog.style.width = `${(pv.currentTime / pv.duration) * 100}%`;
+  if (pv.duration && !scrub) showPos(pv.currentTime);
 }
+
+/* ---------- seek bar (TikTok-style scrubbing) ----------
+   Press on the bar = jump there; drag = scrub: the video pauses, the frame follows the finger
+   (seeks throttled to one per SEEK_EVERY ms, fastSeek where the browser has it), "0:42 / 1:36"
+   shows above the bar. Release = exact seek, and playback resumes if it was playing.
+   The bar is above the swipe layer, so it never starts a swipe or a tap-to-pause. */
+const SEEK_EVERY = 100;
+const seekEl = $('plSeek'), seekTime = $('plSeekTime');
+let scrub = null;
+const mmss = t => { t = Math.max(0, Math.floor(t)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+function showPos(t) {
+  const d = pv.duration || 0;
+  prog.style.width = d ? `${Math.min(100, (t / d) * 100)}%` : '0';
+  seekEl.setAttribute('aria-valuemax', String(Math.round(d)));
+  seekEl.setAttribute('aria-valuenow', String(Math.round(t)));
+  seekEl.setAttribute('aria-valuetext', `${mmss(t)} of ${mmss(d)}`);
+}
+const clampT = t => Math.max(0, Math.min(t, (pv.duration || 0) - 0.05));
+function seekTo(t, exact) {
+  if (exact || typeof pv.fastSeek !== 'function') pv.currentTime = t; else pv.fastSeek(t);
+}
+function scrubAt(clientX, final) {
+  const r = seekEl.getBoundingClientRect();
+  const t = clampT(((clientX - r.left) / r.width) * pv.duration);
+  scrub.t = t;
+  showPos(t);
+  seekTime.innerHTML = `${mmss(t)} <span>/ ${mmss(pv.duration)}</span>`;
+  const now = performance.now();
+  clearTimeout(scrub.trail);
+  if (final) { seekTo(t, true); return; }
+  if (now - scrub.last >= SEEK_EVERY) { scrub.last = now; seekTo(t, false); }
+  /* trailing seek: when the finger rests, show the exact frame under it (fastSeek may stop at a keyframe) */
+  scrub.trail = setTimeout(() => { if (scrub) { scrub.last = performance.now(); seekTo(scrub.t, true); } }, SEEK_EVERY);
+}
+function scrubEnd(e) {
+  if (!scrub || e.pointerId !== scrub.id) return;
+  if (e.type === 'pointerup') scrubAt(e.clientX, true); else seekTo(scrub.t, true);
+  const resume = scrub.wasPlaying;
+  clearTimeout(scrub.trail);
+  scrub = null;
+  stage.classList.remove('scrubbing');
+  if (resume) tryPlay(pv, forcedMute);
+}
+function attachSeek() {
+  seekEl.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    if ((e.pointerType === 'mouse' && e.button !== 0) || busy || !pv.duration || stage.classList.contains('failed')) return;
+    e.preventDefault();
+    scrub = { id: e.pointerId, wasPlaying: !pv.paused, last: 0, t: pv.currentTime };
+    try { seekEl.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+    stage.classList.add('scrubbing');
+    if (!pv.paused) pv.pause();
+    scrubAt(e.clientX, false);
+  });
+  seekEl.addEventListener('pointermove', e => { if (scrub && e.pointerId === scrub.id) scrubAt(e.clientX, false); });
+  seekEl.addEventListener('pointerup', scrubEnd);
+  seekEl.addEventListener('pointercancel', scrubEnd);
+  seekEl.addEventListener('lostpointercapture', scrubEnd);
+  seekEl.addEventListener('click', e => e.stopPropagation());
+}
+
+/* Keyboard (desktop): ArrowLeft / ArrowRight = -5 / +5 s */
+export function seekBy(sec) {
+  if (!isOn() || !pv.duration || busy) return;
+  const t = clampT(pv.currentTime + sec);
+  seekTo(t, true);
+  showPos(t);
+  revealUI(UI_AFTER_TAP);
+}
+export const isScrubbing = () => !!scrub;
 
 /* ---------- wiring ---------- */
 export function init(callbacks) {
@@ -276,6 +347,7 @@ export function init(callbacks) {
   });
 
   ppBtn.addEventListener('click', toggle);
+  attachSeek();
   $('plLogo').addEventListener('click', () => cb.onLogo && cb.onLogo());
 
   attachPager({

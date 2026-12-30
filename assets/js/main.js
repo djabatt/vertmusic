@@ -147,6 +147,8 @@ async function boot() {
     if (e.key === ' ' || e.key === 'k') { e.preventDefault(); player.toggle(); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); player.step(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); player.step(-1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); player.seekBy(-5); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); player.seekBy(5); }
     else if (e.key === 'Escape') nav.toList();
   });
 
