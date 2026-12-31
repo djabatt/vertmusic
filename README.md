@@ -148,7 +148,11 @@ Env vars for the build:
 
 **Public site:** no noindex anywhere (`index.html`, `fonts.html`, `_headers`, the media Function), and
 `robots.txt` allows everything. The custom domain is https://watch.verticalmusic.ai (the default
-`SITE_URL`, used for og:url / og:image / canonical); https://vertical-music-watch.pages.dev serves the same site.
+`SITE_URL`, used for og:url / og:image / canonical). Every `*.pages.dev` address (the project's
+https://vertical-music-watch.pages.dev and each deployment-hash URL) answers with a 301 to the same path
+on the custom domain (`functions/_middleware.js`). Because that middleware sits at the root, every
+request now runs it (a host check, then `next()`); test a preview deployment locally with
+`npx wrangler pages dev dist` instead of its hash URL.
 
 ## Links
 
@@ -183,6 +187,7 @@ tools/
   upload-media.js  media-hd/ -> R2 bucket vertical-music-media
 _headers               Cloudflare Pages headers (cache, security)
 robots.txt             allows everything
+functions/_middleware.js  301 from *.pages.dev to https://watch.verticalmusic.ai
 functions/media/       Pages Function: /media/* from R2 (byte ranges), static fallback
 wrangler.toml          Pages project config: output dist/, R2 binding MEDIA
 manifest.webmanifest   web-app manifest (icons in assets/img/)
