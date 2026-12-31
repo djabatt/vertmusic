@@ -144,10 +144,11 @@ Env vars for the build:
 - `MEDIA_BASE`: default `media` (videos are copied into `dist/`). Set it to the video bucket URL
   (e.g. `https://media.verticalmusic.ai`) to serve videos from R2 instead; nothing is copied then.
 - `SITE_URL`: absolute address used in the link-preview tags. Default
-  `https://vertical-music-watch.pages.dev`; at launch `https://watch.verticalmusic.ai`.
+  `https://watch.verticalmusic.ai` (set it to the pages.dev address only to test previews there).
 
-**Private demo for now:** `index.html` has `<meta name="robots" content="noindex">` and `_headers`
-sends `X-Robots-Tag: noindex` on every path. Remove both at launch.
+**Public site:** no noindex anywhere (`index.html`, `fonts.html`, `_headers`, the media Function), and
+`robots.txt` allows everything. The custom domain is https://watch.verticalmusic.ai (the default
+`SITE_URL`, used for og:url / og:image / canonical); https://vertical-music-watch.pages.dev serves the same site.
 
 ## Links
 
@@ -180,7 +181,8 @@ tools/
   deploy.js    build + wrangler upload to production (branch main)
   encode.js    web encodes of the originals (720p into media/, --hd 1080p into media-hd/)
   upload-media.js  media-hd/ -> R2 bucket vertical-music-media
-_headers               Cloudflare Pages headers (cache, noindex)
+_headers               Cloudflare Pages headers (cache, security)
+robots.txt             allows everything
 functions/media/       Pages Function: /media/* from R2 (byte ranges), static fallback
 wrangler.toml          Pages project config: output dist/, R2 binding MEDIA
 manifest.webmanifest   web-app manifest (icons in assets/img/)

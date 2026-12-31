@@ -30,14 +30,13 @@
  * exact files it copies into dist/media/ (generated, gitignored; run the build before deploying).
  * A file missing from that map is served whole (200), without Accept-Ranges.
  *
- * _headers rules do not apply to Function responses, so the caching and robots headers for
+ * _headers rules do not apply to Function responses, so the caching and security headers for
  * /media/* are set here (keep them in step with _headers).
  */
 
 const HEADERS = {
   'Accept-Ranges': 'bytes',
   'Cache-Control': 'public, max-age=31536000, immutable',   // URLs carry ?v=<content hash>
-  'X-Robots-Tag': 'noindex',                                // private demo: remove at launch
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
 };

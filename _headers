@@ -2,10 +2,8 @@
 # Rules that match the same path are merged, and a header set by two rules gets both values
 # joined, so Cache-Control is set in exactly one rule per path and never under /*.
 
-# Every path. X-Robots-Tag: private demo, remove at launch on watch.verticalmusic.ai
-# (together with <meta name="robots"> in index.html).
+# Every path (the site is public: no X-Robots-Tag, robots.txt allows everything).
 /*
-  X-Robots-Tag: noindex
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
@@ -27,6 +25,8 @@
 /manifest.webmanifest
   Cache-Control: no-cache
   Content-Type: application/manifest+json
+/robots.txt
+  Cache-Control: no-cache
 
 # Versioned files (the build adds ?v=<content hash> to every URL that points at them).
 # (media/ too, see below)
@@ -37,4 +37,4 @@
 
 # /media/* is answered by functions/media/[[path]].js (byte ranges for iPhone Safari). Rules in
 # this file are NOT applied to Function responses, so its Cache-Control, Content-Type and
-# X-Robots-Tag are set in that file. Keep them in step with this one.
+# security headers are set in that file. Keep them in step with this one.

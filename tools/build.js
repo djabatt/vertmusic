@@ -16,7 +16,7 @@
  *                dist/ gets NO videos. pages: the 720p encodes in media/ are copied into dist/media/ and
  *                served from Pages (the old setup; MEDIA_SOURCE=pages npm run deploy to switch back).
  *   SITE_URL     absolute site address for the link-preview tags (og:image must be absolute).
- *                Default https://vertical-music-watch.pages.dev ; at launch https://watch.verticalmusic.ai
+ *                Default https://watch.verticalmusic.ai (the custom domain; also gives the canonical link)
  *
  * Caching: _headers marks /assets/*, /series/* and /media/* immutable for a year, so every URL to
  * them carries ?v=<content hash>. A changed file gets a new URL; an unchanged one stays cached.
@@ -48,7 +48,7 @@ const HD_DIR = 'media-hd';
 const LOCAL_MEDIA = R2 && (fs.existsSync(path.join(ROOT, HD_DIR)) || process.argv.includes('--dist')) ? HD_DIR : MEDIA_BASE;
 const localOf = url => (!MEDIA_IS_URL && url.startsWith(MEDIA_BASE + '/') ? LOCAL_MEDIA + url.slice(MEDIA_BASE.length) : url);
 const WANT_DIST = process.argv.includes('--dist');
-const SITE_URL = (process.env.SITE_URL || 'https://vertical-music-watch.pages.dev').replace(/\/+$/, '');
+const SITE_URL = (process.env.SITE_URL || 'https://watch.verticalmusic.ai').replace(/\/+$/, '');
 const MAX_FILE = 25e6;   // bytes; Cloudflare Pages refuses files over 25 MiB, keep a margin
 
 const SERIES_KEYS = ['title', 'slug', 'artist', 'genre', 'accent', 'order', 'status', 'featured',
@@ -302,6 +302,7 @@ function metaBlock(s) {
     `<meta property="og:title" content="${escAttr(title)}">`,
     `<meta property="og:description" content="${escAttr(desc)}">`,
     `<meta property="og:url" content="${SITE_URL}/">`,
+    `<link rel="canonical" href="${SITE_URL}/">`,
   ];
   if (img) {
     tags.push(`<meta property="og:image" content="${SITE_URL}/${img}">`, `<meta property="og:image:type" content="image/jpeg">`);
@@ -366,7 +367,7 @@ if (WANT_DIST) {
     toDist(f, html);
   }
   toDist('series.json');
-  for (const f of ['_headers', 'manifest.webmanifest']) {
+  for (const f of ['_headers', 'manifest.webmanifest', 'robots.txt']) {
     if (!fs.existsSync(path.join(ROOT, f))) { err(f, 'missing (needed in dist/)'); continue; }
     toDist(f, f === '_headers' ? null : addAssetVersion(fs.readFileSync(path.join(ROOT, f), 'utf8'), assetsV));
   }

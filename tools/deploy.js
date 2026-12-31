@@ -16,7 +16,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const PROJECT = 'vertical-music-watch';
-const SITE = `https://${PROJECT}.pages.dev`;
+const SITE = 'https://watch.verticalmusic.ai';    // custom domain (link previews, og:url, canonical); Pages URL: https://vertical-music-watch.pages.dev
 
 const ROOT = path.resolve(__dirname, '..');
 const env = { ...process.env, SITE_URL: process.env.SITE_URL || SITE };

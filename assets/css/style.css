@@ -69,7 +69,11 @@ img:not([src]),img[src=""]{visibility:hidden}
 .htitle .lockup em{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.62)}
 .htitle.img{display:flex;justify-content:center}
 /* brand block (official logo + tagline) above the buttons; the small top logo is not repeated */
-.home .htop .vm{visibility:hidden}
+/* small link back to the main site: home (top centre) and episodes page (top left of the cover) */
+.vmsite{display:inline-flex;align-items:center;min-height:32px;padding:0 13px;border-radius:999px;font-size:12px;font-weight:400;letter-spacing:.08em;
+  color:rgba(255,255,255,.78);text-decoration:none;background:rgba(5,7,13,.28);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:color .2s,background .2s}
+.vmsite:hover{color:#fff;background:rgba(5,7,13,.45)}
+.cover .vmsite{position:absolute;top:calc(20px + env(safe-area-inset-top));left:16px;z-index:3}
 .hbrand{display:flex;flex-direction:column;align-items:center;gap:14px;margin:0 0 28px;text-align:center}
 .hlogo{margin:0;line-height:0}
 .hlogo img{height:auto;width:min(68vw,264px);filter:drop-shadow(0 4px 22px rgba(0,0,0,.65))}
